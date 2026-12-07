@@ -114,8 +114,6 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
-        with:
-          enablement: true
       - name: Preparar site
         uses: actions/upload-pages-artifact@v3
         with:
