@@ -110,10 +110,6 @@ jobs:
           node --check chord-diagrams.js
           test -s index.html
           test -s banco-enxuto.sf2
-      - name: Configurar Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - name: Preparar site
         uses: actions/upload-pages-artifact@v3
         with:
