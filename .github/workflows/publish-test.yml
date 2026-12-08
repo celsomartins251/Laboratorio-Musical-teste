@@ -390,7 +390,41 @@ jobs:
           """
           if samba_anchor not in s: raise SystemExit('Ponto de programação rítmica do Samba não encontrado.')
           s=s.replace(samba_anchor,samba_patch,1)
-          # Atualiza a versão de cache para que o aplicativo instalado descarte os arquivos antigos.
+          # Reversão segura do Samba: restaura o arranjo original 4/4 e remove as camadas de percussão WAV.
+          # Não altera os demais estilos nem os recursos já corrigidos do aplicativo.
+          samba=s.find("{id:'samba'")
+          if samba<0: raise SystemExit('Estilo Samba não encontrado para restauração.')
+          samba_end=s.find("},",samba)
+          samba_block=s[samba:samba_end]
+          samba_block=samba_block.replace(",forceMeter:[2,4]","")
+          s=s[:samba]+samba_block+s[samba_end:]
+          # Retira a conversão artificial do arranjo 4/4 em compassos 2/4.
+          split_new="const EX=st.ex&&nB===4?st.X.bars[Pl.pos%st.X.bars.length]:(st.ex&&st.id==='samba'&&nB===2?(()=>{const src=st.X.bars[Math.floor(Pl.pos/2)%st.X.bars.length],off=(Pl.pos%2)*2,cut=a=>(a||[]).filter(h=>h[0]>=off&&h[0]<off+2).map(h=>[h[0]-off,...h.slice(1)]),cutDr=a=>(a||[]).filter(h=>h[1]>=off&&h[1]<off+2).map(h=>[h[0],h[1]-off,...h.slice(2)]);return{rh:cut(src.rh),lh:cut(src.lh),bs:cut(src.bs),dr:cutDr(src.dr)};})():null);"
+          split_old="const EX=st.ex&&nB===4?st.X.bars[Pl.pos%st.X.bars.length]:null;"
+          if split_new not in s: raise SystemExit('Conversão de compasso do Samba não encontrada para reversão.')
+          s=s.replace(split_new,split_old,1)
+          # Retorna a bateria à programação original do estilo, sem levada substituta.
+          battery_new="const sambaKitDrums=st.id==='samba'&&nB===2?[...ev('hh',[0,.5,1,1.5],.32),...ev('kick',[0,1],.40),...ev('rim',[1],.28)]:null;const dp=sambaKitDrums||(EX?EX.dr:(nB===3?st.d3:st.d4)),kk=nB===3?k:k%4;"
+          battery_old="const dp=EX?EX.dr:(nB===3?st.d3:st.d4),kk=nB===3?k:k%4;"
+          if battery_new not in s: raise SystemExit('Levada artificial da bateria não encontrada para reversão.')
+          s=s.replace(battery_new,battery_old,1)
+          # Remove surdo, pandeiro e tamborim adicionais inseridos na reprodução.
+          percussion_new="""  if(st.id==='samba'&&nB===2){
+            if(k===0)drum('surdo',t,.92,tm.kit);
+            if(k===1)drum('surdo2',t,.78,tm.kit);
+            if(k===0)drum('pandeiroLoop',t,.76,tm.kit);
+            const tambPhrase=(Pl.pos%2===0)?[0,.5,1.5]:[0,1,1.5];
+            for(const hit of tambPhrase){if(hit>=k&&hit<k+1)drum('tamborim',t+swingMap(hit-k,sw)*spb,hit%1===0?.68:.52,tm.kit);}
+          }
+          """
+          if percussion_new not in s: raise SystemExit('Camadas adicionais de percussão não encontradas para remoção.')
+          s=s.replace(percussion_new,"",1)
+          # Remove a linha extra de canais de percussão no mixer.
+          s=s.replace("const st=P.song&&styleById(P.song.style),found=new Set();if(st&&st.id==='samba'){found.add('pandeiro');found.add('surdo2');}","const st=P.song&&styleById(P.song.style),found=new Set();",1)
+          # Invalida cache do app instalado para garantir que o rollback seja carregado.
+          s=s.replace('lm-v82','lm-v83')
+          s=s.replace('lm-v81','lm-v83')
+                    # Atualiza a versão de cache para que o aplicativo instalado descarte os arquivos antigos.
           s=s.replace('lm-v77','lm-v81')
           s=s.replace('lm-v75','lm-v81')
           s=s.replace('lm-v81','lm-v82')
@@ -408,7 +442,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v81','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v83','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -418,7 +452,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v81';
+          const VERSAO='lm-v83';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
