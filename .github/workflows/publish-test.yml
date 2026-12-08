@@ -79,9 +79,9 @@ jobs:
           # sem reataques de piano vindos da levada MIDI; bateria e baixo continuam independentes.
           static_patch = [
             ("  const cp=parseChord(cur),np=parseChord(nxt),sw=st.sw;",
-             "  const cp=parseChord(cur),np=parseChord(nxt),sw=st.sw;\\n  const staticChordBar=isAlunosSong(song)&&chs.length===1&&cp&&!cp.nc;"),
-            ("  if(st.id==='midi_repo_choro'){\\n    /* Choro:",
-             "  if(staticChordBar){\\n    if(k===0){const hold=Math.max(.08,nB*spb*.98);getVoicing(cur,S.ext).forEach((m,i)=>pianoNote(m,t+i*.003,hold,.68,tm.piano));}\\n  }else if(st.id==='midi_repo_choro'){\\n    /* Choro:"),
+             "  const cp=parseChord(cur),np=parseChord(nxt),sw=st.sw;\n  const staticChordBar=isAlunosSong(song)&&chs.length===1&&cp&&!cp.nc;"),
+            ("  if(st.id==='midi_repo_choro'){\n    /* Choro:",
+             "  if(staticChordBar){\n    if(k===0){const hold=Math.max(.08,nB*spb*.98);getVoicing(cur,S.ext).forEach((m,i)=>pianoNote(m,t+i*.003,hold,.68,tm.piano));}\n  }else if(st.id==='midi_repo_choro'){\n    /* Choro:"),
             ("else pianoNote(ev.note,at,dur,vel,tm.piano);}}",
              "else if(!staticChordBar)pianoNote(ev.note,at,dur,vel,tm.piano);}}"),
             ("if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!st.forroArrangement&&st.id!=='midi_repo_choro')",
@@ -93,9 +93,9 @@ jobs:
           # Esconde os cinco padrões Jazz antigos e redireciona cifras já cadastradas
           # para as novas levadas MIDI equivalentes, sem apagar as músicas dos alunos.
           old_styles="""STYLES.forEach(s=>{s.full=s.g+'-'+s.n;});
-          const styleById=id=>STYLES.find(s=>s.id===id)||STYLES[0];"""
+const styleById=id=>STYLES.find(s=>s.id===id)||STYLES[0];"""
           new_styles="""STYLES.forEach(s=>{s.full=s.g+'-'+s.n;});
-          const LEGACY_JAZZ_STYLE_MAP={swing:'midi_repo_jazz_swing_132',medup:'midi_repo_jazz_fast_brush',uptempo:'midi_repo_jazz_up_swing_240',two:'midi_repo_jazz_swing_132',ballad:'midi_repo_jazz_ballad_brush'};
+const LEGACY_JAZZ_STYLE_MAP={swing:'midi_repo_jazz_swing_132',medup:'midi_repo_jazz_fast_brush',uptempo:'midi_repo_jazz_up_swing_240',two:'midi_repo_jazz_swing_132',ballad:'midi_repo_jazz_ballad_brush'};
           Object.keys(LEGACY_JAZZ_STYLE_MAP).forEach(id=>{const old=STYLES.find(s=>s.id===id);if(old)old.hidden=true;});
           const styleById=id=>{const target=LEGACY_JAZZ_STYLE_MAP[id];return STYLES.find(s=>s.id===(target&&STYLES.some(x=>x.id===target)?target:id))||STYLES[0];};"""
           if old_styles not in s: raise SystemExit('Lista de estilos antigos não encontrada.')
