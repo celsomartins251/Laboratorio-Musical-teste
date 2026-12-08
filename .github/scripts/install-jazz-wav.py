@@ -90,7 +90,11 @@ replace_once(
     "controle de andamento"
 )
 
-# Evita que a amostra real seja misturada com os eventos de bateria sintetizados.
+# O encerramento natural da música também precisa desligar o áudio em loop.
+replace_once("if(Pl.ending){", "if(Pl.ending){\\n    stopJazzLoop(t);", "encerramento da levada")
+# Não acrescenta ataques sintéticos aleatórios por cima da bateria WAV.
+replace_once("if(st.g==='Jazz'&&sw>.6&&tm.kit!=='none'", "if(st.g==='Jazz'&&st.id!=='jazzreal'&&sw>.6&&tm.kit!=='none'", "exclusividade da bateria WAV")
+
 # O estilo jazzreal tem d4/d3 vazios; bumbo/ride/caixa vêm exclusivamente do WAV.
 p.write_text(s, encoding="utf-8")
 print("Jazz Real instalado no código-fonte:", p)
