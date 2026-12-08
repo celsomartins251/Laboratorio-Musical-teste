@@ -294,6 +294,49 @@ jobs:
           m=m.replace("version:6", "version:11")
           if "version:11" not in m: raise SystemExit('Não foi possível atualizar a versão do parser MIDI.')
           mp.write_text(m,encoding='utf-8')
+          # Jazz Latino: preserva o desenho rítmico do MIDI, mas adapta piano e baixo à cifra corrente.
+          latin_helper = """function latinJazzAdaptMidiNote(note,chord,role,st){
+            const p=parseChord(chord);if(!p||p.nc||!Number.isFinite(note))return note;
+            let anchor=null;
+            for(const bar of (st.midiBars||[])){
+              const ev=(bar||[]).find(x=>x.role==='bass'&&Number.isFinite(x.note));
+              if(ev){anchor=ev.note;break;}
+            }
+            if(anchor==null){
+              for(const bar of (st.midiBars||[])){
+                const ev=(bar||[]).find(x=>x.role==='piano'&&Number.isFinite(x.note));
+                if(ev){anchor=ev.note;break;}
+              }
+            }
+            if(anchor==null)return note;
+            const q=qInfo(p.q),root=role==='bass'?(p.bass!=null?p.bass:p.root):p.root;
+            let intervals=role==='bass'?[0,q.third,q.fifth,q.seventh]:[0,q.third,q.fifth,q.seventh,...(q.add||[])];
+            intervals=[...new Set(intervals.filter(x=>x!=null).map(mod12))];
+            const rel=mod12(note-anchor);
+            let chosen=intervals[0],best=99;
+            for(const iv of intervals){
+              const d=Math.min(mod12(rel-iv),mod12(iv-rel));
+              if(d<best){best=d;chosen=iv;}
+            }
+            const base=note+(root-(anchor%12+12)%12);
+            let out=base,dist=Infinity;
+            for(let oct=-2;oct<=2;oct++){
+              const candidate=root+chosen+12*(Math.round((base-root-chosen)/12)+oct);
+              const d=Math.abs(candidate-base);
+              if(d<dist){dist=d;out=candidate;}
+            }
+            return out;
+          }
+          """
+          play_anchor="function playBeat(){"
+          if play_anchor not in s: raise SystemExit('Função playBeat não encontrada para adaptação harmônica do Jazz Latino.')
+          s=s.replace(play_anchor,latin_helper+play_anchor,1)
+          old_latin_events="const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),dur=ev.role==='piano'?Math.min(rawDur,chordLimitBeats(beat)*.90*spb):rawDur,vel=ev.velocity||.65;if(ev.role==='drums')drum(ev.inst,at,vel,tm.kit);else if(ev.role==='bass')bassNote(ev.note,at,dur,vel,tm.bass);else if(!staticChordBar)pianoNote(ev.note,at,dur,vel,tm.piano);"
+          new_latin_events="const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),latin=st.id==='midi_repo_latin_jazz_112',dur=(latin&&(ev.role==='piano'||ev.role==='bass'))?Math.min(rawDur,chordLimitBeats(beat)*.90*spb):(ev.role==='piano'?Math.min(rawDur,chordLimitBeats(beat)*.90*spb):rawDur),vel=ev.velocity||.65;if(ev.role==='drums')drum(ev.inst,at,vel,tm.kit);else if(ev.role==='bass')bassNote(latin?latinJazzAdaptMidiNote(ev.note,cur,'bass',st):ev.note,at,dur,vel,tm.bass);else if(!staticChordBar)pianoNote(latin?latinJazzAdaptMidiNote(ev.note,cur,'piano',st):ev.note,at,dur,vel,tm.piano);"
+          if old_latin_events not in s: raise SystemExit('Trecho de execução MIDI não encontrado após patches existentes.')
+          s=s.replace(old_latin_events,new_latin_events,1)
+          # Invalida cache do PWA para o teste carregar a correção.
+          s=s.replace("lm-v74","lm-v75")
           # O SoundFont de 23 MB permanece no repositório original; o app de teste usa a URL pública original.
           s=s.replace("const SF_URL='banco-enxuto.sf2';",
             "const SF_URL='https://raw.githubusercontent.com/celsomartins251/laboratorio-musical/main/banco-enxuto.sf2';")
