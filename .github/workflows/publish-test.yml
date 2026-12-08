@@ -357,26 +357,38 @@ jobs:
           new_play_sample="playS(sample,t,(inst==='pandeiro'?.65:.78)*v,0,inst==='surdo2'?1.18:1,D);return;"
           if old_play_sample not in s: raise SystemExit('Reprodução de amostras WAV não encontrada.')
           s=s.replace(old_play_sample,new_play_sample,1)
-          # Programação em 4/4: surdo 1 nos tempos 2 e 4; surdo 2 nos tempos 1 e 3;
-          # pandeiro em células de dois tempos e tamborim com frase sincopada de dois compassos.
+          # Samba em 2/4: duas metades de cada arranjo original 4/4 mantêm a grade e a pulsação.
+          # Surdo 1 no tempo 1, surdo 2 no tempo 2; pandeiro e tamborim seguem a mesma semínima.
+          meter_anchor="const styleById=id=>STYLES.find(s=>s.id===id)||STYLES[0];"
+          meter_patch=meter_anchor+"\nconst sambaStyle=STYLES.find(s=>s.id==='samba');if(sambaStyle)sambaStyle.forceMeter=[2,4];"
+          if meter_anchor not in s: raise SystemExit('Ponto de configuração do estilo Samba não encontrado.')
+          s=s.replace(meter_anchor,meter_patch,1)
+          old_ex="const EX=st.ex&&nB===4?st.X.bars[Pl.pos%st.X.bars.length]:null;"
+          new_ex="const EX=st.ex&&nB===4?st.X.bars[Pl.pos%st.X.bars.length]:(st.ex&&st.id==='samba'&&nB===2?(()=>{const src=st.X.bars[Math.floor(Pl.pos/2)%st.X.bars.length],off=(Pl.pos%2)*2,cut=a=>(a||[]).filter(h=>h[0]>=off&&h[0]<off+2).map(h=>[h[0]-off,...h.slice(1)]);return{rh:cut(src.rh),lh:cut(src.lh),bs:cut(src.bs),dr:cut(src.dr)};})():null);"
+          if old_ex not in s: raise SystemExit('Seleção do arranjo principal não encontrada.')
+          s=s.replace(old_ex,new_ex,1)
+          old_sig="const sg=b.sig||(i===0?(st.forceMeter||(['midi_repo_choro','midi_repo_pandeiro_loop'].includes(st.id)?[2,4]:song.sig)):null);"
+          new_sig="const sg=st.forceMeter&&i===0?st.forceMeter:(b.sig||(i===0?(['midi_repo_choro','midi_repo_pandeiro_loop'].includes(st.id)?[2,4]:song.sig):null));"
+          if old_sig not in s: raise SystemExit('Exibição da fórmula de compasso não encontrada.')
+          s=s.replace(old_sig,new_sig,1)
           samba_anchor="  for(const [inst,off,v] of dp){if(Math.floor(off)!==kk)continue;const at=t+swingMap(off-kk,sw)*spb;drum(inst,at,v*(.9+Pl.rnd()*.2),tm.kit);}\n"
           samba_patch="""  for(const [inst,off,v] of dp){if(Math.floor(off)!==kk)continue;const at=t+swingMap(off-kk,sw)*spb;drum(inst,at,v*(.9+Pl.rnd()*.2),tm.kit);}
-          if(st.id==='samba'&&nB===4){
-            if(k===1||k===3)drum('surdo',t,.92,tm.kit);
-            if(k===0||k===2)drum('surdo2',t,.78,tm.kit);
-            if(k===0||k===2)drum('pandeiroLoop',t,.76,tm.kit);
-            const tambPhrase=(Pl.pos%2===0)?[0,.75,1.5,2.5,3.5]:[0,1,1.5,2.5,3];
+          if(st.id==='samba'&&nB===2){
+            if(k===0)drum('surdo',t,.92,tm.kit);
+            if(k===1)drum('surdo2',t,.78,tm.kit);
+            if(k===0)drum('pandeiroLoop',t,.76,tm.kit);
+            const tambPhrase=(Pl.pos%2===0)?[0,.5,1.5]:[0,1,1.5];
             for(const hit of tambPhrase){if(hit>=k&&hit<k+1)drum('tamborim',t+swingMap(hit-k,sw)*spb,hit%1===0?.68:.52,tm.kit);}
           }
           """
           if samba_anchor not in s: raise SystemExit('Ponto de programação rítmica do Samba não encontrado.')
           s=s.replace(samba_anchor,samba_patch,1)
           # Atualiza a versão de cache para que o aplicativo instalado descarte os arquivos antigos.
-          s=s.replace('lm-v77','lm-v78')
-          s=s.replace('lm-v75','lm-v78')
+          s=s.replace('lm-v77','lm-v79')
+          s=s.replace('lm-v75','lm-v79')
           
           # Invalida cache do PWA para o teste carregar a correção.
-          s=s.replace("lm-v75","lm-v78")
+          s=s.replace("lm-v75","lm-v79")
           # O SoundFont de 23 MB permanece no repositório original; o app de teste usa a URL pública original.
           s=s.replace("const SF_URL='banco-enxuto.sf2';",
             "const SF_URL='https://raw.githubusercontent.com/celsomartins251/laboratorio-musical/main/banco-enxuto.sf2';")
@@ -388,7 +400,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v78','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v79','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -398,7 +410,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v78';
+          const VERSAO='lm-v79';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
