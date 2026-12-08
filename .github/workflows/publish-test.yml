@@ -102,7 +102,7 @@ jobs:
           load_anchor = "function load(){"
           if load_anchor not in s: raise SystemExit('load() não encontrado para ordenação Alunos.')
           s=s.replace(load_anchor,order_helper+load_anchor,1)
-          s=s.replace('lm-v71','lm-v73')
+          s=s.replace('lm-v71','lm-v74')
           s=s.replace('href="/laboratorio-musical/apple-touch-icon.png"','href="./apple-touch-icon.png"')
           s=s.replace("navigator.serviceWorker.register('/laboratorio-musical/sw.js',{updateViaCache:'none'})","navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})")
           # Mantém Mambo e Salsa no mesmo andamento solicitado: 180 BPM.
@@ -254,7 +254,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v73','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v74','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -264,7 +264,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v73';
+          const VERSAO='lm-v74';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
