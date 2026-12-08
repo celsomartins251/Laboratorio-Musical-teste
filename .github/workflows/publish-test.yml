@@ -78,6 +78,8 @@ jobs:
           # Acompanhamento estático na playlist Alunos: um acorde sustentado por compasso,
           # sem reataques de piano vindos da levada MIDI; bateria e baixo continuam independentes.
           static_patch = [
+            ("  let evs;\n  if(st.id==='midi_repo_choro'){",
+             "  let evs;\n  if(staticChordBar){evs=bassEvents('walk',{k,nB,cp,np:cp,prev:Pl.prevBass,rnd:Pl.rnd,seg:Pl.seg,changeNext:false});}\n  else if(st.id==='midi_repo_choro'){"),
             ("  const cp=parseChord(cur),np=parseChord(nxt),sw=st.sw;",
              "  const cp=parseChord(cur),np=parseChord(nxt),sw=st.sw;\n  const staticChordBar=isAlunosSong(song)&&chs.length===1&&cp&&!cp.nc;"),
             ("  if(st.id==='midi_repo_choro'){\n    /* Choro:",
@@ -98,6 +100,16 @@ jobs:
           new_styles="STYLES.forEach(s=>{s.full=s.g+'-'+s.n;});\nconst LEGACY_JAZZ_STYLE_MAP={swing:'midi_repo_jazz_swing_132',medup:'midi_repo_jazz_fast_brush',uptempo:'midi_repo_jazz_up_swing_240',two:'midi_repo_jazz_swing_132',ballad:'midi_repo_jazz_ballad_brush',midi_repo_extra_27:'midi_repo_latin_jazz_112'};\nObject.keys(LEGACY_JAZZ_STYLE_MAP).forEach(id=>{const old=STYLES.find(s=>s.id===id);if(old)old.hidden=true;});\nconst styleById=id=>{const target=LEGACY_JAZZ_STYLE_MAP[id];return STYLES.find(s=>s.id===(target&&STYLES.some(x=>x.id===target)?target:id))||STYLES[0];};"
           if old_styles not in s: raise SystemExit('Lista de estilos antigos não encontrada.')
           s=s.replace(old_styles,new_styles,1)
+          # Seleção automática de kit SF2 por estilo: Jazz usa kit Jazz GM e levadas
+          # com vassourinha usam Brush GM; não altera kits de estilos não-Jazz.
+          old_kit="function effTimbre(st){const f=(v,d)=>(v&&v.startsWith('sf:')&&!sfHas(v))?d:(v||d);return{piano:f(S.tim.piano,st.piano),bass:f(S.tim.bass,st.bass),kit:f(S.tim.kit,st.kit)};}"
+          new_kit="function styleDrumKitKey(st){if(!st||String(st.g||'').toLowerCase()!=='jazz')return null;const brush=/brush|vassour/i.test(String(st.n||''))||st.kit==='brush';const key=brush?'sf:128:40':'sf:128:32';return sfHas(key)?key:null;}\nfunction effTimbre(st){const f=(v,d)=>(v&&v.startsWith('sf:')&&!sfHas(v))?d:(v||d);const autoKit=styleDrumKitKey(st);return{piano:f(S.tim.piano,st.piano),bass:f(S.tim.bass,st.bass),kit:autoKit||f(S.tim.kit,st.kit)};}"
+          if old_kit not in s: raise SystemExit('Função effTimbre não encontrada.')
+          s=s.replace(old_kit,new_kit,1)
+          old_start="  const startStyle=styleById(song.style),startBeats=startStyle.forceMeter?beatsOfSig(startStyle.forceMeter):beatsOfSig(sigAt(song,seq[Pl.pos]));"
+          new_start="  const startStyle=styleById(song.style),autoKit=styleDrumKitKey(startStyle);if(autoKit){S.tim.kit=autoKit;saveSoon();sfSlotLoad('drums',autoKit,false);}const startBeats=startStyle.forceMeter?beatsOfSig(startStyle.forceMeter):beatsOfSig(sigAt(song,seq[Pl.pos]));"
+          if old_start not in s: raise SystemExit('Inicialização do player não encontrada.')
+          s=s.replace(old_start,new_start,1)
           # O Jazz Latin anterior foi substituído pelo novo Jazz Latino 112 BPM.
           old_midi_hidden="hidden:sid==='midi_repo_app_levadas',midiBeats:d.beats||4"
           new_midi_hidden="hidden:sid==='midi_repo_app_levadas'||sid==='midi_repo_extra_27',midiBeats:d.beats||4"
