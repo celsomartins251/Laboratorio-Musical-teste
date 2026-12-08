@@ -33,11 +33,13 @@ marker = "function startPlayback(song,startBar){"
 insert = r"""
 const JAZZ_LOOP_SOURCE_BPM=147.37; // 12 compassos x 4 tempos / duração medida do WAV
 function stopJazzLoop(at){
-  if(Pl.jazzLoopSource){
-    try{Pl.jazzLoopSource.stop(Math.max(Au.ctx.currentTime,at||Au.ctx.currentTime));}catch(e){}
-    try{Pl.jazzLoopSource.disconnect();}catch(e){}
+  const src=Pl.jazzLoopSource,gain=Pl.jazzLoopGain;
+  if(src){
+    const now=Au.ctx.currentTime,when=Math.max(now,at||now);
+    if(gain){try{gain.gain.cancelScheduledValues(now);gain.gain.setValueAtTime(gain.gain.value,now);gain.gain.linearRampToValueAtTime(0,when+.025);}catch(e){}}
+    src.onended=()=>{try{src.disconnect();}catch(e){}if(gain)try{gain.disconnect();}catch(e){}};
+    try{src.stop(when+.03);}catch(e){try{src.disconnect();}catch(_){}if(gain)try{gain.disconnect();}catch(_){}}
   }
-  if(Pl.jazzLoopGain){try{Pl.jazzLoopGain.disconnect();}catch(e){}}
   Pl.jazzLoopSource=null;Pl.jazzLoopGain=null;Pl.jazzLoopTempo=0;
 }
 function startJazzLoop(at,bpm){
