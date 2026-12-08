@@ -93,6 +93,48 @@ jobs:
           if old_random not in s: raise SystemExit('Variação aleatória de jazz não encontrada; publicação cancelada.')
           s=s.replace(old_random,new_random,1)
           p.write_text(s,encoding='utf-8')
+          # Corrige o roteamento geral de bumbo, surdos, clave e aro de caixa.
+          s=p.read_text(encoding='utf-8')
+          replacements=[
+            ("e=k=>S.solo?(S.solo===k?1:0):(S.mute&&S.mute[k]?0:1)",
+             "soloList=Array.isArray(S.solo)?S.solo:(S.solo?[S.solo]:[]),hasSolo=soloList.length>0,e=k=>hasSolo?(soloList.includes(k)?1:0):(S.mute&&S.mute[k]?0:1)"),
+            ("(S.solo===k?' on':'')",
+             "((Array.isArray(S.solo)?S.solo:(S.solo?[S.solo]:[])).includes(k)?' on':'')"),
+            ("b.classList.toggle('on',S.solo===b.dataset.s)",
+             "b.classList.toggle('on',(Array.isArray(S.solo)?S.solo:(S.solo?[S.solo]:[])).includes(b.dataset.s))"),
+            ("S.solo=S.solo===b.dataset.s?null:b.dataset.s;applyMix();refreshMS();saveSoon();",
+             "const a=Array.isArray(S.solo)?S.solo.slice():(S.solo?[S.solo]:[]),k=b.dataset.s,i=a.indexOf(k);if(i>=0)a.splice(i,1);else a.push(k);S.solo=a;applyMix();refreshMS();saveSoon();"),
+            ("const sampleKey=({triangle:'triangleOpen',triangleMute:'triangleClosed',triangleOpen2:'triangleOpen2'})[inst]||inst",
+             "const sampleKey=({triangle:'triangleOpen',triangleMute:'triangleClosed',triangleOpen2:'triangleOpen2',aroCaixaBateria:'aroCaixa'})[inst]||inst"),
+            ("if(typeof kit==='string'&&kit.startsWith('sf:')){if(sfDrumPlay(inst,kit,t,v))return;kit='kit';}",
+             "/* Bumbo e surdos usam fontes próprias; não compartilham notas GM 35/36 no SoundFont. */if(typeof kit==='string'&&kit.startsWith('sf:')){if(!['kick','surdo','surdo2'].includes(inst)&&sfDrumPlay(inst,kit,t,v))return;kit='kit';}"),
+            ("case'clave':tone('sine',2450,t,t+.09,D,.22*v);tone('sine',3650,t,t+.05,D,.07*v);break;",
+             "case'clave':tone('sine',2450,t,t+.09,D,.19*v);tone('sine',3650,t,t+.05,D,.055*v);break;"),
+            ("if((st.id==='midi_repo_mambo'||st.id==='midi_repo_salsa')&&nB===4){const claveHits=(Pl.pos%2===0?[1,2]:[0,1.5,3]);for(const hit of claveHits)if(Math.floor(hit)===k)drum('clave',t+(hit-k)*spb,.58,tm.kit);}",
+             "if((st.id==='midi_repo_mambo'||st.id==='midi_repo_salsa')&&nB===4){const claveHits=(Pl.pos%2===0?[1,2]:[0,1.5,3]);for(const hit of claveHits)if(Math.floor(hit)===k){const at=t+(hit-k)*spb;drum('clave',at,.34,tm.kit);drum('aroCaixaBateria',at,.78,tm.kit);}}"),
+            ("existing.midiVersion>=5", "existing.midiVersion>=8")
+          ]
+          for old,new in replacements:
+            if old not in s: raise SystemExit('Patch de áudio/mixer não encontrado: '+old[:70])
+            s=s.replace(old,new,1)
+          p.write_text(s,encoding='utf-8')
+          # Atualiza o leitor MIDI para reprocessar a biblioteca toda e preservar trilhas de surdo nomeadas.
+          mp=root/'midi-reader.js'
+          m=mp.read_text(encoding='utf-8')
+          m=m.replace("35:'surdo',36:'surdo',37:'tamborim'", "35:'kick',36:'kick',37:'aroCaixa'")
+          m=m.replace("const inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');",
+                      "const inst=namedInst||drumMap[e.note]||(e.note===3&&/bateria|drum|percuss/i.test(nm)?'kick':(e.note<35?'conga':'shaker'));")
+          m=m.replace(" bars.forEach(b=>b.sort((a,c)=>a.beat-c.beat));",
+                      " /* Clave recebe aro em uníssono no canal principal da bateria. */\\n bars.forEach(b=>{const extra=[];for(const e of b){if(e.role==='drums'&&e.inst==='clave')extra.push({...e,inst:'aroCaixaBateria',velocity:Math.min(1,e.velocity*1.35)});}b.push(...extra);b.sort((a,c)=>a.beat-c.beat);});")
+          if "version:8" not in m:
+            m=m.replace("version:7", "version:8")
+            m=m.replace("version:6", "version:8")
+          if "version:8" not in m: raise SystemExit('Não foi possível atualizar a versão do parser MIDI.')
+          mp.write_text(m,encoding='utf-8')
+          # O SoundFont de 23 MB permanece no repositório original; o app de teste usa a URL pública original.
+          s=p.read_text(encoding='utf-8').replace("const SF_URL='banco-enxuto.sf2';",
+            "const SF_URL='https://raw.githubusercontent.com/celsomartins251/laboratorio-musical/main/banco-enxuto.sf2';")
+          p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
             name=f.name.replace('#U00e2','â')
@@ -110,7 +152,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v67';
+          const VERSAO='lm-v68';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
