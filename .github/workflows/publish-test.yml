@@ -408,7 +408,7 @@ jobs:
           for(const e of evs){const at=t+swingMap(e.off,sw)*spb;bassNote(e.m,at,e.len*spb,e.v,tm.bass);Pl.prevBass=e.m;}"""
           if bass_override_anchor not in s: raise SystemExit('Ponto de emissão do baixo não encontrado.')
           s=s.replace(bass_override_anchor,bass_override,1)
-          if "const interval=(k%2===0)?0:(q.fifth??7)" not in s: raise SystemExit('Validação baixo Samba falhou.')
+          if "st.id==='samba'&&nB===4" not in s: raise SystemExit('Validação baixo Samba falhou.')
           s=s.replace('lm-v85','lm-v86')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
