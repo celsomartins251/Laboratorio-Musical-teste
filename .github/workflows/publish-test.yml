@@ -334,7 +334,7 @@ jobs:
           midi_anchor="const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),dur=ev.role==='piano'?"
           if midi_anchor not in s: raise SystemExit('Início dos eventos MIDI não encontrado.')
           s=s.replace(midi_anchor,"const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),latin=['midi_repo_latin_jazz_112','midi_repo_jazz_ballad_brush','midi_repo_jazz_fast_brush','midi_repo_jazz_swing_132','midi_repo_jazz_up_swing_240'].includes(st.id),dur=(latin&&(ev.role==='piano'||ev.role==='bass'))?Math.min(rawDur,chordLimitBeats(beat)*.90*spb):(ev.role==='piano'?",1)
-          if "latin=st.id==='midi_repo_latin_jazz_112'" not in s: raise SystemExit('Não foi possível identificar eventos do Jazz Latino.')
+          if "harmonicJazz=\u005b'midi_repo_latin_jazz_112'" not in s and "midi_repo_jazz_ballad_brush" not in s: raise SystemExit('Não foi possível identificar os estilos Jazz para adaptação harmônica.')
           s=s.replace("Math.min(rawDur,chordLimitBeats(beat)*.90*spb):rawDur,vel=ev.velocity||.65;", "Math.min(rawDur,chordLimitBeats(beat)*.90*spb):rawDur),vel=ev.velocity||.65;",1)
           s=s.replace("bassNote(ev.note,at,dur,vel,tm.bass)", "bassNote(latin?latinJazzAdaptMidiNote(ev.note,cur,'bass',st):ev.note,at,dur,vel,tm.bass)",1)
           s=s.replace("pianoNote(ev.note,at,dur,vel,tm.piano)", "pianoNote(latin?latinJazzAdaptMidiNote(ev.note,cur,'piano',st):ev.note,at,dur,vel,tm.piano)",1)
