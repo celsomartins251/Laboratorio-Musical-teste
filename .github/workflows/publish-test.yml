@@ -172,7 +172,7 @@ jobs:
              "case'clave':tone('sine',2450,t,t+.09,D,.19*v);tone('sine',3650,t,t+.05,D,.055*v);break;"),
             ("if((st.id==='midi_repo_mambo'||st.id==='midi_repo_salsa')&&nB===4){const claveHits=(Pl.pos%2===0?[1,2]:[0,1.5,3]);for(const hit of claveHits)if(Math.floor(hit)===k)drum('clave',t+(hit-k)*spb,.58,tm.kit);}",
              "if((st.id==='midi_repo_mambo'||st.id==='midi_repo_salsa')&&nB===4){const aroHits=(Pl.pos%2===0?[1,2]:[0,1.5,3]);for(const hit of aroHits)if(Math.floor(hit)===k)drum('aroCaixaBateria',t+(hit-k)*spb,.95,tm.kit);}"),
-            ("existing.midiVersion>=11", "existing.midiVersion>=10")
+            ("existing.midiVersion>=5", "existing.midiVersion>=11")
           ]
           for old,new in replacements:
             if old not in s: raise SystemExit('Patch de áudio/mixer não encontrado: '+old[:70])
