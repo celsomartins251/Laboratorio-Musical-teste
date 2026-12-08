@@ -393,7 +393,7 @@ jobs:
           if piano_old not in s: raise SystemExit('Trecho do piano do Samba não encontrado.')
           s=s.replace(piano_old,piano_new,1)
           bass_old="""}else if(EX){evs=[];"""
-          bass_new="""}else if(st.id==='samba'&&nB===4){evs=[];
+          bass_new="""}else if(EX){evs=[];"""}else if(st.id==='samba'&&nB===4){evs=[];
               if(cp&&!cp.nc){
                 const q=qInfo(cp.q),interval=(k%2===0)?0:(q.fifth??7);
                 const pc=mod12(cp.root+interval),near=nearestPc(pc,Pl.prevBass,31,43);
@@ -404,7 +404,19 @@ jobs:
           if bass_old not in s: raise SystemExit('Trecho do baixo do Samba não encontrado.')
           s=s.replace(bass_old,bass_new,1)
           if "const sambaRimHits=EX.dr.filter(e=>e[0]==='rim')" not in s: raise SystemExit('Validação piano Samba falhou.')
-          if "st.id==='samba'&&nB===4" not in s: raise SystemExit('Validação baixo Samba falhou.')
+          bass_tail="  }else evs=bassEvents(st.bk,{k,nB,cp,np,prev:Pl.prevBass,rnd:Pl.rnd,seg:Pl.seg,changeNext:nxt!==cur});"
+          bass_tail_new="""    if(st.id==='samba'&&nB===4){
+              evs=[];
+              if(cp&&!cp.nc){
+                const q=qInfo(cp.q),interval=(k%2===0)?0:(q.fifth??7);
+                const pc=mod12(cp.root+interval),near=nearestPc(pc,Pl.prevBass,31,43);
+                evs.push({off:0,m:near,len:.88,v:.91});
+              }
+            }
+          }else evs=bassEvents(st.bk,{k,nB,cp,np,prev:Pl.prevBass,rnd:Pl.rnd,seg:Pl.seg,changeNext:nxt!==cur});"""
+          if bass_tail not in s: raise SystemExit('Final do bloco de baixo não encontrado.')
+          s=s.replace(bass_tail,bass_tail_new,1)
+          if "const interval=(k%2===0)?0:(q.fifth??7)" not in s: raise SystemExit('Validação baixo Samba falhou.')
           s=s.replace('lm-v85','lm-v86')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
