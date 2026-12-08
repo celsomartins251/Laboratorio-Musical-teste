@@ -400,16 +400,18 @@ jobs:
           bass_override="""if(st.id==='samba'&&nB===4){
             evs=[];
             if(cp&&!cp.nc){
-              const q=qInfo(cp.q),interval=(k%2===0)?0:(q.fifth??7);
-              const pc=mod12(cp.root+interval),near=nearestPc(pc,Pl.prevBass,31,43);
-              evs.push({off:0,m:near,len:.88,v:.91});
+              if(k===0||k===2){
+                const q=qInfo(cp.q),interval=(k===0)?0:(q.fifth??7);
+                const pc=mod12(cp.root+interval),near=nearestPc(pc,Pl.prevBass,31,43);
+                evs.push({off:0,m:near,len:1.88,v:.91});
+              }
             }
           }
           for(const e of evs){const at=t+swingMap(e.off,sw)*spb;bassNote(e.m,at,e.len*spb,e.v,tm.bass);Pl.prevBass=e.m;}"""
           if bass_override_anchor not in s: raise SystemExit('Ponto de emissão do baixo não encontrado.')
           s=s.replace(bass_override_anchor,bass_override,1)
           if "st.id==='samba'&&nB===4" not in s: raise SystemExit('Validação baixo Samba falhou.')
-          s=s.replace('lm-v85','lm-v86')
+          s=s.replace('lm-v86','lm-v87')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
@@ -418,7 +420,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v86','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v87','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -428,7 +430,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v86';
+          const VERSAO='lm-v87';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
