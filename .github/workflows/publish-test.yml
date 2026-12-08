@@ -75,6 +75,38 @@ jobs:
           }"""
           if old_resolver not in s: raise SystemExit('Função resolveChords não encontrada; correção Alunos cancelada.')
           s=s.replace(old_resolver,new_resolver,1)
+          # Acompanhamento estático na playlist Alunos: um acorde sustentado por compasso,
+          # sem reataques de piano vindos da levada MIDI; bateria e baixo continuam independentes.
+          static_patch = [
+            ("  const cp=parseChord(cur),np=parseChord(nxt),sw=st.sw;",
+             "  const cp=parseChord(cur),np=parseChord(nxt),sw=st.sw;\\n  const staticChordBar=isAlunosSong(song)&&chs.length===1&&cp&&!cp.nc;"),
+            ("  if(st.id==='midi_repo_choro'){\\n    /* Choro:",
+             "  if(staticChordBar){\\n    if(k===0){const hold=Math.max(.08,nB*spb*.98);getVoicing(cur,S.ext).forEach((m,i)=>pianoNote(m,t+i*.003,hold,.68,tm.piano));}\\n  }else if(st.id==='midi_repo_choro'){\\n    /* Choro:"),
+            ("else pianoNote(ev.note,at,dur,vel,tm.piano);}}",
+             "else if(!staticChordBar)pianoNote(ev.note,at,dur,vel,tm.piano);}}"),
+            ("if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!st.forroArrangement&&st.id!=='midi_repo_choro')",
+             "if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!staticChordBar&&!st.forroArrangement&&st.id!=='midi_repo_choro')")
+          ]
+          for old,new in static_patch:
+            if old not in s: raise SystemExit('Correção de acorde estático não encontrou: '+old[:70])
+            s=s.replace(old,new,1)
+          # Esconde os cinco padrões Jazz antigos e redireciona cifras já cadastradas
+          # para as novas levadas MIDI equivalentes, sem apagar as músicas dos alunos.
+          old_styles="""STYLES.forEach(s=>{s.full=s.g+'-'+s.n;});
+          const styleById=id=>STYLES.find(s=>s.id===id)||STYLES[0];"""
+          new_styles="""STYLES.forEach(s=>{s.full=s.g+'-'+s.n;});
+          const LEGACY_JAZZ_STYLE_MAP={swing:'midi_repo_jazz_swing_132',medup:'midi_repo_jazz_fast_brush',uptempo:'midi_repo_jazz_up_swing_240',two:'midi_repo_jazz_swing_132',ballad:'midi_repo_jazz_ballad_brush'};
+          Object.keys(LEGACY_JAZZ_STYLE_MAP).forEach(id=>{const old=STYLES.find(s=>s.id===id);if(old)old.hidden=true;});
+          const styleById=id=>{const target=LEGACY_JAZZ_STYLE_MAP[id];return STYLES.find(s=>s.id===(target&&STYLES.some(x=>x.id===target)?target:id))||STYLES[0];};"""
+          if old_styles not in s: raise SystemExit('Lista de estilos antigos não encontrada.')
+          s=s.replace(old_styles,new_styles,1)
+          # Descarta as cópias locais antigas dos cinco MIDI e os recarrega dos arquivos atuais.
+          old_saved="const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern'].includes(x.id));"
+          new_saved="const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern','midi_repo_jazz_ballad_brush','midi_repo_jazz_fast_brush','midi_repo_jazz_swing_132','midi_repo_jazz_up_swing_240','midi_repo_latin_jazz_112'].includes(x.id));"
+          if old_saved not in s: raise SystemExit('Filtro de cache MIDI não encontrado.')
+          s=s.replace(old_saved,new_saved,1)
+          # Usa caminhos relativos também no manifesto para a publicação em subpasta.
+          s=s.replace('href="/laboratorio-musical/manifest.json"','href="./manifest.json"')
           old_load="  if(!DB.seeded&&!DB.songs.length)seed();"
           new_load="""  if(!DB.seeded&&!DB.songs.length)seed();
           if(normalizeAlunosPlaylistOrder())save();"""
