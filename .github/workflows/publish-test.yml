@@ -93,9 +93,18 @@ jobs:
           # Esconde os cinco padrões Jazz antigos e redireciona cifras já cadastradas
           # para as novas levadas MIDI equivalentes, sem apagar as músicas dos alunos.
           old_styles="STYLES.forEach(s=>{s.full=s.g+'-'+s.n;});\nconst styleById=id=>STYLES.find(s=>s.id===id)||STYLES[0];"
-          new_styles="STYLES.forEach(s=>{s.full=s.g+'-'+s.n;});\nconst LEGACY_JAZZ_STYLE_MAP={swing:'midi_repo_jazz_swing_132',medup:'midi_repo_jazz_fast_brush',uptempo:'midi_repo_jazz_up_swing_240',two:'midi_repo_jazz_swing_132',ballad:'midi_repo_jazz_ballad_brush'};\nObject.keys(LEGACY_JAZZ_STYLE_MAP).forEach(id=>{const old=STYLES.find(s=>s.id===id);if(old)old.hidden=true;});\nconst styleById=id=>{const target=LEGACY_JAZZ_STYLE_MAP[id];return STYLES.find(s=>s.id===(target&&STYLES.some(x=>x.id===target)?target:id))||STYLES[0];};"
+          new_styles="STYLES.forEach(s=>{s.full=s.g+'-'+s.n;});\nconst LEGACY_JAZZ_STYLE_MAP={swing:'midi_repo_jazz_swing_132',medup:'midi_repo_jazz_fast_brush',uptempo:'midi_repo_jazz_up_swing_240',two:'midi_repo_jazz_swing_132',ballad:'midi_repo_jazz_ballad_brush',midi_repo_extra_27:'midi_repo_latin_jazz_112'};\nObject.keys(LEGACY_JAZZ_STYLE_MAP).forEach(id=>{const old=STYLES.find(s=>s.id===id);if(old)old.hidden=true;});\nconst styleById=id=>{const target=LEGACY_JAZZ_STYLE_MAP[id];return STYLES.find(s=>s.id===(target&&STYLES.some(x=>x.id===target)?target:id))||STYLES[0];};"
           if old_styles not in s: raise SystemExit('Lista de estilos antigos não encontrada.')
           s=s.replace(old_styles,new_styles,1)
+          # O Jazz Latin anterior foi substituído pelo novo Jazz Latino 112 BPM.
+          old_midi_hidden="hidden:sid==='midi_repo_app_levadas',midiBeats:d.beats||4"
+          new_midi_hidden="hidden:sid==='midi_repo_app_levadas'||sid==='midi_repo_extra_27',midiBeats:d.beats||4"
+          if old_midi_hidden not in s: raise SystemExit('Definição de visibilidade do MIDI antigo não encontrada.')
+          s=s.replace(old_midi_hidden,new_midi_hidden,1)
+          old_cur="  const cur=P.song.style;"
+          new_cur="  const cur=styleById(P.song.style).id;"
+          if old_cur not in s: raise SystemExit('Seleção do estilo atual não encontrada.')
+          s=s.replace(old_cur,new_cur,1)
           # Descarta as cópias locais antigas dos cinco MIDI e os recarrega dos arquivos atuais.
           old_saved="const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern'].includes(x.id));"
           new_saved="const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern','midi_repo_jazz_ballad_brush','midi_repo_jazz_fast_brush','midi_repo_jazz_swing_132','midi_repo_jazz_up_swing_240','midi_repo_latin_jazz_112'].includes(x.id));"
