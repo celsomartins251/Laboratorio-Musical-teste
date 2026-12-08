@@ -209,7 +209,7 @@ jobs:
             if old not in s: raise SystemExit('Padrão de jazz não encontrado; publicação cancelada.')
             s=s.replace(old,new,1)
           old_random = "if(st.g==='Jazz'&&sw>.6&&tm.kit!=='none'&&Pl.rnd()<.1&&k%2===0)drum(tm.kit==='brush'?'snare':'rim',t+swingMap(.5,sw)*spb,.25,tm.kit);"
-          new_random = "if(st.g==='Jazz'&&sw>.6&&tm.kit!=='none'&&Pl.rnd()<.08&&k%2===0){const ghost=Pl.rnd()<.72;drum(ghost?'snare':'rim',t+swingMap(.5,sw)*spb,ghost?.085:.2,tm.kit);}"
+          new_random = "if(st.g==='Jazz'&&sw>.6&&tm.kit!=='none'&&Pl.rnd()<.08&&k%2===0){const ghost=Pl.rnd()<.72;drum(ghost?'snare':'rim',t+swingMap(.5,sw)*spb,ghost?.085:.2,tm.kit);}if(st.g==='Jazz'&&(/brush|vassour/i.test(String(st.n||''))||st.kit==='brush')&&nB===4&&(k===1||k===3)){const b=st.midi&&st.midiBars&&st.midiBars[midiPlaybackBar(st,song,bi)]||[],r=nB/(st.midiBeats||4),has=b.some(e=>e.role==='drums'&&e.inst==='hhp'&&Math.abs(e.beat*r-k)<.08);if(!has)drum('hhp',t,.30,tm.kit);}"
           if old_random not in s: raise SystemExit('Variação aleatória de jazz não encontrada; publicação cancelada.')
           s=s.replace(old_random,new_random,1)
           p.write_text(s,encoding='utf-8')
@@ -294,8 +294,8 @@ jobs:
           m=m.replace("version:6", "version:11")
           if "version:11" not in m: raise SystemExit('Não foi possível atualizar a versão do parser MIDI.')
           mp.write_text(m,encoding='utf-8')
-          # Jazz Latino: preserva o desenho rítmico do MIDI, mas adapta piano e baixo à cifra corrente.
-          latin_helper = """function latinJazzAdaptMidiNote(note,chord,role,st){
+          # Adaptação harmônica geral: qualquer MIDI com piano/baixo acompanha a cifra ativa, sem tocar na bateria.
+          latin_helper = """function adaptMidiNoteToChord(note,chord,role,st){
             const p=parseChord(chord);if(!p||p.nc||!Number.isFinite(note))return note;
             let anchor=null;
             for(const bar of (st.midiBars||[])){
@@ -329,17 +329,17 @@ jobs:
           }
           """
           play_anchor="function playBeat(){"
-          if play_anchor not in s: raise SystemExit('Função playBeat não encontrada para adaptação harmônica do Jazz Latino.')
+          if play_anchor not in s: raise SystemExit('Função playBeat não encontrada para adaptação harmônica MIDI.')
           s=s.replace(play_anchor,latin_helper+play_anchor,1)
           midi_anchor="const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),dur=ev.role==='piano'?"
           if midi_anchor not in s: raise SystemExit('Início dos eventos MIDI não encontrado.')
-          s=s.replace(midi_anchor,"const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),latin=['midi_repo_latin_jazz_112','midi_repo_jazz_ballad_brush','midi_repo_jazz_fast_brush','midi_repo_jazz_swing_132','midi_repo_jazz_up_swing_240'].includes(st.id),dur=(latin&&(ev.role==='piano'||ev.role==='bass'))?Math.min(rawDur,chordLimitBeats(beat)*.90*spb):(ev.role==='piano'?",1)
-          if "harmonicJazz=\u005b'midi_repo_latin_jazz_112'" not in s and "midi_repo_jazz_ballad_brush" not in s: raise SystemExit('Não foi possível identificar os estilos Jazz para adaptação harmônica.')
+          s=s.replace(midi_anchor,"const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),harmonicMidi=!!(st.midi&&st.midiBars&&st.midiBars.some(b=>(b||[]).some(x=>x.role==='bass'))&&st.midiBars.some(b=>(b||[]).some(x=>x.role==='piano'))),eventChord=shiftChord(chordAtBeat(chs,beat),Pl.shift,fl),dur=(harmonicMidi&&(ev.role==='piano'||ev.role==='bass'))?Math.min(rawDur,chordLimitBeats(beat)*.90*spb):(ev.role==='piano'?",1)
+          if "harmonicMidi=!!(st.midi" not in s: raise SystemExit('Adaptação harmônica MIDI geral não foi inserida.')
           s=s.replace("Math.min(rawDur,chordLimitBeats(beat)*.90*spb):rawDur,vel=ev.velocity||.65;", "Math.min(rawDur,chordLimitBeats(beat)*.90*spb):rawDur),vel=ev.velocity||.65;",1)
-          s=s.replace("bassNote(ev.note,at,dur,vel,tm.bass)", "bassNote(latin?latinJazzAdaptMidiNote(ev.note,cur,'bass',st):ev.note,at,dur,vel,tm.bass)",1)
-          s=s.replace("pianoNote(ev.note,at,dur,vel,tm.piano)", "pianoNote(latin?latinJazzAdaptMidiNote(ev.note,cur,'piano',st):ev.note,at,dur,vel,tm.piano)",1)
+          s=s.replace("bassNote(ev.note,at,dur,vel,tm.bass)", "bassNote(harmonicMidi?adaptMidiNoteToChord(ev.note,eventChord,'bass',st):ev.note,at,dur,vel,tm.bass)",1)
+          s=s.replace("pianoNote(ev.note,at,dur,vel,tm.piano)", "pianoNote(harmonicMidi?adaptMidiNoteToChord(ev.note,eventChord,'piano',st):ev.note,at,dur,vel,tm.piano)",1)
           # Invalida cache do PWA para o teste carregar a correção.
-          s=s.replace("lm-v75","lm-v76")
+          s=s.replace("lm-v75","lm-v77")
           # O SoundFont de 23 MB permanece no repositório original; o app de teste usa a URL pública original.
           s=s.replace("const SF_URL='banco-enxuto.sf2';",
             "const SF_URL='https://raw.githubusercontent.com/celsomartins251/laboratorio-musical/main/banco-enxuto.sf2';")
@@ -351,7 +351,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v76','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v77','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -361,7 +361,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v76';
+          const VERSAO='lm-v77';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
