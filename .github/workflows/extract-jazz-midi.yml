@@ -1,0 +1,56 @@
+name: Extract Jazz MIDI library
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Levadas_Jazz_MIDI.zip'
+      - '.github/workflows/extract-jazz-midi.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Extract five jazz MIDI files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p jazz-midi
+          unzip -Z1 Levadas_Jazz_MIDI.zip
+          unzip -oq Levadas_Jazz_MIDI.zip -d /tmp/levadas-jazz
+          copy_match() {
+            local pattern="$1"
+            local target="$2"
+            local source
+            source="$(find /tmp/levadas-jazz -type f -iname "$pattern" -print -quit)"
+            if [[ -z "$source" ]]; then
+              echo "Arquivo MIDI não encontrado: $pattern" >&2
+              exit 1
+            fi
+            cp "$source" "jazz-midi/$target"
+          }
+          copy_match '*Jazz_Balada_Vassoura_64bpm.mid' 'Jazz_Balada_Vassoura_64bpm.mid'
+          copy_match '*Jazz_Rapido_Vassoura_180bpm.mid' 'Jazz_Rapido_Vassoura_180bpm.mid'
+          copy_match '*Swing_132bpm.mid' 'Swing_132bpm.mid'
+          copy_match '*Up_Swing_240bpm.mid' 'Up_Swing_240bpm.mid'
+          copy_match '*Latin_Jazz_112bpm.mid' 'Latin_Jazz_112bpm.mid'
+          test "$(find jazz-midi -maxdepth 1 -type f -name '*.mid' | wc -l)" -eq 5
+      - name: Commit extracted MIDI files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add jazz-midi/*.mid
+          if git diff --cached --quiet; then
+            echo "No extracted MIDI changes."
+            exit 0
+          fi
+          git commit -m "Add extracted jazz MIDI library"
+          git push
