@@ -364,7 +364,7 @@ jobs:
           if meter_anchor not in s: raise SystemExit('Ponto de configuração do estilo Samba não encontrado.')
           s=s.replace(meter_anchor,meter_patch,1)
           old_ex="const EX=st.ex&&nB===4?st.X.bars[Pl.pos%st.X.bars.length]:null;"
-          new_ex="const EX=st.ex&&nB===4?st.X.bars[Pl.pos%st.X.bars.length]:(st.ex&&st.id==='samba'&&nB===2?(()=>{const src=st.X.bars[Math.floor(Pl.pos/2)%st.X.bars.length],off=(Pl.pos%2)*2,cut=a=>(a||[]).filter(h=>h[0]>=off&&h[0]<off+2).map(h=>[h[0]-off,...h.slice(1)]);return{rh:cut(src.rh),lh:cut(src.lh),bs:cut(src.bs),dr:cut(src.dr)};})():null);"
+          new_ex="const EX=st.ex&&nB===4?st.X.bars[Pl.pos%st.X.bars.length]:(st.ex&&st.id==='samba'&&nB===2?(()=>{const src=st.X.bars[Math.floor(Pl.pos/2)%st.X.bars.length],off=(Pl.pos%2)*2,cut=a=>(a||[]).filter(h=>h[0]>=off&&h[0]<off+2).map(h=>[h[0]-off,...h.slice(1)]),cutDr=a=>(a||[]).filter(h=>h[1]>=off&&h[1]<off+2).map(h=>[h[0],h[1]-off,...h.slice(2)]);return{rh:cut(src.rh),lh:cut(src.lh),bs:cut(src.bs),dr:cutDr(src.dr)};})():null);"
           if old_ex not in s: raise SystemExit('Seleção do arranjo principal não encontrada.')
           s=s.replace(old_ex,new_ex,1)
           old_sig="const sg=b.sig||(i===0?(st.forceMeter||(['midi_repo_choro','midi_repo_pandeiro_loop'].includes(st.id)?[2,4]:song.sig)):null);"
@@ -384,11 +384,11 @@ jobs:
           if samba_anchor not in s: raise SystemExit('Ponto de programação rítmica do Samba não encontrado.')
           s=s.replace(samba_anchor,samba_patch,1)
           # Atualiza a versão de cache para que o aplicativo instalado descarte os arquivos antigos.
-          s=s.replace('lm-v77','lm-v80')
-          s=s.replace('lm-v75','lm-v80')
+          s=s.replace('lm-v77','lm-v81')
+          s=s.replace('lm-v75','lm-v81')
           
           # Invalida cache do PWA para o teste carregar a correção.
-          s=s.replace("lm-v75","lm-v80")
+          s=s.replace("lm-v75","lm-v81")
           # O SoundFont de 23 MB permanece no repositório original; o app de teste usa a URL pública original.
           s=s.replace("const SF_URL='banco-enxuto.sf2';",
             "const SF_URL='https://raw.githubusercontent.com/celsomartins251/laboratorio-musical/main/banco-enxuto.sf2';")
@@ -400,7 +400,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v80','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v81','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -410,7 +410,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v80';
+          const VERSAO='lm-v81';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
