@@ -40,7 +40,61 @@ jobs:
           root=Path('source')
           p=root/'index.html'
           s=p.read_text(encoding='utf-8')
-          s=s.replace('href="/laboratorio-musical/manifest.json"','href="./manifest.json"')
+          # Playlist Alunos: cada exercício é um acorde estático. Força o acorde-base
+          # em todos os compassos e ordena os exercícios sem tocar nas demais playlists.
+          old_resolver="""function resolveChords(song,bi){
+            let i=bi,g=0;
+            while(i>=0&&g++<999){const b=song.bars[i];if(!b.rep&&b.ch&&b.ch.length)return b.ch;i--;}
+            return[{c:'n',b:0}];
+          }"""
+          new_resolver="""function isAlunosSong(song){
+            return (DB.playlists||[]).some(p=>String(p.name||'').trim().toLowerCase()==='alunos'&&Array.isArray(p.ids)&&p.ids.includes(song.id));
+          }
+          function resolveChords(song,bi){
+            if(isAlunosSong(song)){
+              for(const b of (song.bars||[])){
+                if(!b.rep&&Array.isArray(b.ch)&&b.ch.length){
+                  const first=b.ch.slice().sort((a,c)=>(Number(a.b)||0)-(Number(c.b)||0))[0];
+                  if(first&&first.c)return[{c:first.c,b:0}];
+                }
+              }
+              return[{c:'n',b:0}];
+            }
+            let i=bi,g=0;
+            while(i>=0&&g++<999){const b=song.bars[i];if(!b.rep&&b.ch&&b.ch.length)return b.ch;i--;}
+            return[{c:'n',b:0}];
+          }"""
+          if old_resolver not in s: raise SystemExit('Função resolveChords não encontrada; correção Alunos cancelada.')
+          s=s.replace(old_resolver,new_resolver,1)
+          old_load="  if(!DB.seeded&&!DB.songs.length)seed();"
+          new_load="""  if(!DB.seeded&&!DB.songs.length)seed();
+          if(normalizeAlunosPlaylistOrder())save();"""
+          if old_load not in s: raise SystemExit('Final da função load não encontrado.')
+          s=s.replace(old_load,new_load,1)
+          # Ordena Cmaj7/C7M, depois dominantes C7 e em seguida Cm; preserva a ordem
+          # original dentro de cada família e mantém os demais exercícios ao final.
+          order_helper="""function normalizeAlunosPlaylistOrder(){
+            let changed=false;
+            const pl=(DB.playlists||[]).find(p=>String(p.name||'').trim().toLowerCase()==='alunos');
+            if(!pl||!Array.isArray(pl.ids)||!pl.ids.length)return false;
+            const rank=id=>{
+              const song=(DB.songs||[]).find(x=>x.id===id);
+              const t=String(song&&song.title||'').replace(/\\s+/g,'').toUpperCase();
+              if(/^C(?:7M|MAJ7|M7|\\^7|Δ7)/.test(t))return 0;
+              if(/^C7(?!M)/.test(t))return 1;
+              if(/^C(?:M|MIN|-)/.test(t))return 2;
+              return 3;
+            };
+            const sorted=pl.ids.map((id,i)=>({id,i,r:rank(id)})).sort((a,b)=>a.r-b.r||a.i-b.i).map(x=>x.id);
+            if(sorted.some((id,i)=>id!==pl.ids[i])){pl.ids=sorted;changed=true;}
+            return changed;
+          }
+          """
+          const loadAnchor = "function load(){";
+          if(!s.includes(loadAnchor))throw new Error('load() não encontrado para ordenação Alunos.');
+          s=s.replace(loadAnchor,order_helper+loadAnchor,1)
+          s=s.replace('lm-v71','lm-v72')
+          s=s.replace('href="/laboratorio-musical/manifest.json"','href="./manifest.json"'),'href="./manifest.json"')
           s=s.replace('href="/laboratorio-musical/apple-touch-icon.png"','href="./apple-touch-icon.png"')
           s=s.replace("navigator.serviceWorker.register('/laboratorio-musical/sw.js',{updateViaCache:'none'})","navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})")
           # Mantém Mambo e Salsa no mesmo andamento solicitado: 180 BPM.
