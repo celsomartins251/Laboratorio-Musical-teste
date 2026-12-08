@@ -191,7 +191,7 @@ jobs:
           jazz_anchor = "['ritmos-midi-convertidos/ThrowbackPop.T547.mid','midi_repo_extra_38','Pop','Throwback Pop',null],];"
           if jazz_anchor not in s:
             raise SystemExit('Lista MIDI principal não encontrada para incluir as cinco levadas Jazz.')
-          s=s.replace(jazz_anchor,jazz_anchor[:-2]+","+jazz_entries+"]; ",1)
+          s=s.replace(jazz_anchor,jazz_anchor[:-2]+jazz_entries+"]; ",1)
 
           # Preenche apenas uma lacuna isolada de bateria em seção Main, quando há acompanhamento
           # nos compassos vizinhos e o compasso vazio mantém piano/baixo. Pausas e fills são preservados.
