@@ -227,7 +227,7 @@ jobs:
             ("const sampleKey=({triangle:'triangleOpen',triangleMute:'triangleClosed',triangleOpen2:'triangleOpen2'})[inst]||inst",
              "const sampleKey=({triangle:'triangleOpen',triangleMute:'triangleClosed',triangleOpen2:'triangleOpen2',aroCaixaBateria:'aroCaixa'})[inst]||inst"),
             ("if(typeof kit==='string'&&kit.startsWith('sf:')){if(sfDrumPlay(inst,kit,t,v))return;kit='kit';}",
-             "/* Bumbo usa o timbre real do SoundFont SF2; se ainda não estiver pronto, não substitui por bumbo eletrônico. */if(typeof kit==='string'&&kit.startsWith('sf:')){if(sfDrumPlay(inst,kit,t,v))return;if(inst==='kick')return;kit='kit';}"),
+             "/* Bumbo usa o timbre real do SoundFont SF2; se ainda não estiver pronto, não substitui por bumbo eletrônico. */if(typeof kit==='string'&&kit.startsWith('sf:')){if(sfDrumPlay(inst,kit,t,v))return;kit='kit';}"),
             ("case'clave':tone('sine',2450,t,t+.09,D,.22*v);tone('sine',3650,t,t+.05,D,.07*v);break;",
              "case'clave':tone('sine',2450,t,t+.09,D,.19*v);tone('sine',3650,t,t+.05,D,.055*v);break;"),
             ("if((st.id==='midi_repo_mambo'||st.id==='midi_repo_salsa')&&nB===4){const claveHits=(Pl.pos%2===0?[1,2]:[0,1.5,3]);for(const hit of claveHits)if(Math.floor(hit)===k)drum('clave',t+(hit-k)*spb,.58,tm.kit);}",
