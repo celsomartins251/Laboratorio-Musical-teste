@@ -338,6 +338,43 @@ jobs:
           s=s.replace("Math.min(rawDur,chordLimitBeats(beat)*.90*spb):rawDur,vel=ev.velocity||.65;", "Math.min(rawDur,chordLimitBeats(beat)*.90*spb):rawDur),vel=ev.velocity||.65;",1)
           s=s.replace("bassNote(ev.note,at,dur,vel,tm.bass)", "bassNote(harmonicMidi?adaptMidiNoteToChord(ev.note,eventChord,'bass',st):ev.note,at,dur,vel,tm.bass)",1)
           s=s.replace("pianoNote(ev.note,at,dur,vel,tm.piano)", "pianoNote(harmonicMidi?adaptMidiNoteToChord(ev.note,eventChord,'piano',st):ev.note,at,dur,vel,tm.piano)",1)
+          # Samba: quatro linhas independentes, usando exclusivamente as amostras reais já presentes no projeto.
+          # Surdo 1 e Surdo 2 compartilham a gravação original, mas têm buses e afinação independentes.
+          old_mix_anchor="const st=P.song&&styleById(P.song.style),found=new Set();"
+          new_mix_anchor="const st=P.song&&styleById(P.song.style),found=new Set();if(st&&st.id==='samba'){found.add('pandeiro');found.add('surdo2');}"
+          if old_mix_anchor not in s: raise SystemExit('Mixer dinâmico não encontrado para os canais do Samba.')
+          s=s.replace(old_mix_anchor,new_mix_anchor,1)
+          # Surdo 2 usa a gravação real do surdo em um registro mais agudo, sem sintetizador MIDI.
+          old_sample_map="triangleOpen2:'triangleOpen2',aroCaixaBateria:'aroCaixa'"
+          new_sample_map="triangleOpen2:'triangleOpen2',aroCaixaBateria:'aroCaixa',surdo2:'surdo'"
+          if old_sample_map not in s: raise SystemExit('Mapa de amostras não encontrado para o Surdo 2.')
+          s=s.replace(old_sample_map,new_sample_map,1)
+          old_required="if((inst==='surdo'||inst==='tamborim')&&!sample)"
+          new_required="if((inst==='surdo'||inst==='surdo2'||inst==='tamborim')&&!sample)"
+          if old_required not in s: raise SystemExit('Proteção de timbres WAV não encontrada.')
+          s=s.replace(old_required,new_required,1)
+          old_play_sample="playS(sample,t,(inst==='pandeiro'?.65:.78)*v,0,1,D);return;"
+          new_play_sample="playS(sample,t,(inst==='pandeiro'?.65:.78)*v,0,inst==='surdo2'?1.18:1,D);return;"
+          if old_play_sample not in s: raise SystemExit('Reprodução de amostras WAV não encontrada.')
+          s=s.replace(old_play_sample,new_play_sample,1)
+          # Programação em 4/4: surdo 1 nos tempos 2 e 4; surdo 2 nos tempos 1 e 3;
+          # pandeiro em células de dois tempos e tamborim com frase sincopada de dois compassos.
+          samba_anchor="  for(const [inst,off,v] of dp){if(Math.floor(off)!==kk)continue;const at=t+swingMap(off-kk,sw)*spb;drum(inst,at,v*(.9+Pl.rnd()*.2),tm.kit);}\n"
+          samba_patch="""  for(const [inst,off,v] of dp){if(Math.floor(off)!==kk)continue;const at=t+swingMap(off-kk,sw)*spb;drum(inst,at,v*(.9+Pl.rnd()*.2),tm.kit);}
+          if(st.id==='samba'&&nB===4){
+            if(k===1||k===3)drum('surdo',t,.92,tm.kit);
+            if(k===0||k===2)drum('surdo2',t,.78,tm.kit);
+            if(k===0||k===2)drum('pandeiroLoop',t,.76,tm.kit);
+            const tambPhrase=(Pl.pos%2===0)?[0,.75,1.5,2.5,3.5]:[0,1,1.5,2.5,3];
+            for(const hit of tambPhrase){if(hit>=k&&hit<k+1)drum('tamborim',t+swingMap(hit-k,sw)*spb,hit%1===0?.68:.52,tm.kit);}
+          }
+"""
+          if samba_anchor not in s: raise SystemExit('Ponto de programação rítmica do Samba não encontrado.')
+          s=s.replace(samba_anchor,samba_patch,1)
+          # Atualiza a versão de cache para que o aplicativo instalado descarte os arquivos antigos.
+          s=s.replace('lm-v77','lm-v78')
+          s=s.replace('lm-v75','lm-v78')
+          
           # Invalida cache do PWA para o teste carregar a correção.
           s=s.replace("lm-v75","lm-v77")
           # O SoundFont de 23 MB permanece no repositório original; o app de teste usa a URL pública original.
