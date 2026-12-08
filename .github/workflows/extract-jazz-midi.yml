@@ -40,14 +40,21 @@ jobs:
           copy_match '*Swing_132bpm.mid' 'Swing_132bpm.mid'
           copy_match '*Up_Swing_240bpm.mid' 'Up_Swing_240bpm.mid'
           copy_match '*Latin_Jazz_112bpm.mid' 'Latin_Jazz_112bpm.mid'
+          # Também disponibiliza cópias na raiz, com os nomes solicitados.
+          cp "jazz-midi/Jazz_Balada_Vassoura_64bpm.mid" "1 Jazz Balada Vassourinha.mid"
+          cp "jazz-midi/Jazz_Rapido_Vassoura_180bpm.mid" "2 Jazz Rapido Vassourinha.mid"
+          cp "jazz-midi/Swing_132bpm.mid" "3 Swing 132bpm.mid"
+          cp "jazz-midi/Up_Swing_240bpm.mid" "4 Up Swing 240bpm.mid"
+          cp "jazz-midi/Latin_Jazz_112bpm.mid" "5 Latin Jazz 112bpm.mid"
           test "$(find jazz-midi -maxdepth 1 -type f -name '*.mid' | wc -l)" -eq 5
+          test "$(find . -maxdepth 1 -type f -name '*.mid' | wc -l)" -eq 5
       - name: Commit extracted MIDI files
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add jazz-midi/*.mid
+          git add jazz-midi/*.mid "1 Jazz Balada Vassourinha.mid" "2 Jazz Rapido Vassourinha.mid" "3 Swing 132bpm.mid" "4 Up Swing 240bpm.mid" "5 Latin Jazz 112bpm.mid"
           if git diff --cached --quiet; then
             echo "No extracted MIDI changes."
             exit 0
