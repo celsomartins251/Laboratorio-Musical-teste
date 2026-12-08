@@ -112,7 +112,7 @@ jobs:
              "case'clave':tone('sine',2450,t,t+.09,D,.19*v);tone('sine',3650,t,t+.05,D,.055*v);break;"),
             ("if((st.id==='midi_repo_mambo'||st.id==='midi_repo_salsa')&&nB===4){const claveHits=(Pl.pos%2===0?[1,2]:[0,1.5,3]);for(const hit of claveHits)if(Math.floor(hit)===k)drum('clave',t+(hit-k)*spb,.58,tm.kit);}",
              "if((st.id==='midi_repo_mambo'||st.id==='midi_repo_salsa')&&nB===4){const aroHits=(Pl.pos%2===0?[1,2]:[0,1.5,3]);for(const hit of aroHits)if(Math.floor(hit)===k)drum('aroCaixaBateria',t+(hit-k)*spb,.95,tm.kit);}"),
-            ("existing.midiVersion>=5", "existing.midiVersion>=9")
+            ("existing.midiVersion>=5", "existing.midiVersion>=10")
           ]
           for old,new in replacements:
             if old not in s: raise SystemExit('Patch de áudio/mixer não encontrado: '+old[:70])
@@ -123,11 +123,11 @@ jobs:
           m=mp.read_text(encoding='utf-8')
           m=m.replace("35:'surdo',36:'surdo',37:'tamborim'", "35:'kick',36:'kick',37:'aroCaixaBateria'").replace("75:'clave',76:'clave',77:'clave'", "75:'aroCaixaBateria',76:'aroCaixaBateria',77:'aroCaixaBateria'")
           m=m.replace("const inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');",
-                      "const inst=namedInst||drumMap[e.note]||(e.note===3&&/bateria|drum|percuss/i.test(nm)?'kick':(e.note<35?'conga':'shaker'));")
+                      "const inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');")
           m=m.replace(" bars.forEach(b=>b.sort((a,c)=>a.beat-c.beat));",
                       " bars.forEach(b=>b.sort((a,c)=>a.beat-c.beat));")
-          m=m.replace("version:6", "version:9")
-          if "version:9" not in m: raise SystemExit('Não foi possível atualizar a versão do parser MIDI.')
+          m=m.replace("version:6", "version:10")
+          if "version:10" not in m: raise SystemExit('Não foi possível atualizar a versão do parser MIDI.')
           mp.write_text(m,encoding='utf-8')
           # O SoundFont de 23 MB permanece no repositório original; o app de teste usa a URL pública original.
           s=p.read_text(encoding='utf-8').replace("const SF_URL='banco-enxuto.sf2';",
@@ -140,7 +140,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v69','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v70','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -150,7 +150,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v69';
+          const VERSAO='lm-v70';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
