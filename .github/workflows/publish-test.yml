@@ -411,7 +411,37 @@ jobs:
           if bass_override_anchor not in s: raise SystemExit('Ponto de emissão do baixo não encontrado.')
           s=s.replace(bass_override_anchor,bass_override,1)
           if "st.id==='samba'&&nB===4" not in s: raise SystemExit('Validação baixo Samba falhou.')
-          s=s.replace('lm-v86','lm-v87')
+          # Baião: o baixo dobra exatamente cada ataque do bumbo, sempre na fundamental
+          # do acorde vigente. Usa os eventos reais de kick da bateria, sem alterar a levada.
+          baiao_anchor="""if(st.id==='samba'&&nB===4){
+            evs=[];
+            if(cp&&!cp.nc){
+              if(k===0||k===2){
+                const q=qInfo(cp.q),interval=(k===0)?0:(q.fifth??7);
+                const pc=mod12(cp.root+interval),near=nearestPc(pc,Pl.prevBass,31,43);
+                evs.push({off:0,m:near,len:1.88,v:.91});
+              }
+            }
+          }
+          for(const e of evs){const at=t+swingMap(e.off,sw)*spb;bassNote(e.m,at,e.len*spb,e.v,tm.bass);Pl.prevBass=e.m;}"""
+          baiao_patch="""if(st.id==='baiao'&&EX){
+            evs=[];
+            const kickHits=EX.dr.filter(e=>e[0]==='kick').map(e=>e[1]).sort((a,b)=>a-b);
+            for(const hit of kickHits){
+              if(Math.floor(hit)!==k)continue;
+              const chord=parseChord(shiftChord(chordAtBeat(chs,hit),Pl.shift,fl));
+              if(!chord||chord.nc)continue;
+              const root=chord.root,near=nearestPc(root,Pl.prevBass,31,43);
+              const nextHit=kickHits.find(beat=>beat>hit+1e-6);
+              const len=Math.max(.08,(nextHit==null?nB-hit:nextHit-hit)*.94);
+              evs.push({off:hit-k,m:near,len,v:.92});
+            }
+          }
+          for(const e of evs){const at=t+swingMap(e.off,sw)*spb;bassNote(e.m,at,e.len*spb,e.v,tm.bass);Pl.prevBass=e.m;}"""
+          if baiao_anchor not in s: raise SystemExit('Ponto de emissão do baixo não encontrado para o Baião.')
+          s=s.replace(baiao_anchor,baiao_patch,1)
+          if "st.id==='baiao'&&EX" not in s: raise SystemExit('Validação do baixo Baião falhou.')
+          s=s.replace('lm-v86','lm-v88').replace('lm-v87','lm-v88')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
