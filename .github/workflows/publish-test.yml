@@ -141,7 +141,7 @@ jobs:
           from pathlib import Path
           import re
           html=Path('index.html').read_text(encoding='utf-8')
-          blocks=re.findall(r'<script\\b[^>]*>(.*?)</script\\s*>',html,re.I|re.S)
+          blocks=re.findall(r'<script\b[^>]*>(.*?)</script\s*>',html,re.I|re.S)
           for i,block in enumerate(blocks):
               if block.strip():
                   Path(f'/tmp/lm-inline-{i}.js').write_text(block,encoding='utf-8')
