@@ -92,12 +92,8 @@ jobs:
             s=s.replace(old,new,1)
           # Esconde os cinco padrões Jazz antigos e redireciona cifras já cadastradas
           # para as novas levadas MIDI equivalentes, sem apagar as músicas dos alunos.
-          old_styles="""STYLES.forEach(s=>{s.full=s.g+'-'+s.n;});
-const styleById=id=>STYLES.find(s=>s.id===id)||STYLES[0];"""
-          new_styles="""STYLES.forEach(s=>{s.full=s.g+'-'+s.n;});
-const LEGACY_JAZZ_STYLE_MAP={swing:'midi_repo_jazz_swing_132',medup:'midi_repo_jazz_fast_brush',uptempo:'midi_repo_jazz_up_swing_240',two:'midi_repo_jazz_swing_132',ballad:'midi_repo_jazz_ballad_brush'};
-          Object.keys(LEGACY_JAZZ_STYLE_MAP).forEach(id=>{const old=STYLES.find(s=>s.id===id);if(old)old.hidden=true;});
-          const styleById=id=>{const target=LEGACY_JAZZ_STYLE_MAP[id];return STYLES.find(s=>s.id===(target&&STYLES.some(x=>x.id===target)?target:id))||STYLES[0];};"""
+          old_styles="STYLES.forEach(s=>{s.full=s.g+'-'+s.n;});\\nconst styleById=id=>STYLES.find(s=>s.id===id)||STYLES[0];"
+          new_styles="STYLES.forEach(s=>{s.full=s.g+'-'+s.n;});\\nconst LEGACY_JAZZ_STYLE_MAP={swing:'midi_repo_jazz_swing_132',medup:'midi_repo_jazz_fast_brush',uptempo:'midi_repo_jazz_up_swing_240',two:'midi_repo_jazz_swing_132',ballad:'midi_repo_jazz_ballad_brush'};\\nObject.keys(LEGACY_JAZZ_STYLE_MAP).forEach(id=>{const old=STYLES.find(s=>s.id===id);if(old)old.hidden=true;});\\nconst styleById=id=>{const target=LEGACY_JAZZ_STYLE_MAP[id];return STYLES.find(s=>s.id===(target&&STYLES.some(x=>x.id===target)?target:id))||STYLES[0];};"
           if old_styles not in s: raise SystemExit('Lista de estilos antigos não encontrada.')
           s=s.replace(old_styles,new_styles,1)
           # Descarta as cópias locais antigas dos cinco MIDI e os recarrega dos arquivos atuais.
