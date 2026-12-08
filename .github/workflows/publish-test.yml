@@ -338,20 +338,22 @@ jobs:
           s=s.replace("Math.min(rawDur,chordLimitBeats(beat)*.90*spb):rawDur,vel=ev.velocity||.65;", "Math.min(rawDur,chordLimitBeats(beat)*.90*spb):rawDur),vel=ev.velocity||.65;",1)
           s=s.replace("bassNote(ev.note,at,dur,vel,tm.bass)", "bassNote(harmonicMidi?adaptMidiNoteToChord(ev.note,eventChord,'bass',st):ev.note,at,dur,vel,tm.bass)",1)
           s=s.replace("pianoNote(ev.note,at,dur,vel,tm.piano)", "pianoNote(harmonicMidi?adaptMidiNoteToChord(ev.note,eventChord,'piano',st):ev.note,at,dur,vel,tm.piano)",1)
-          # Restaura o Samba original: usa o estilo interno "samba", sem o MIDI Samba1
-          # (que contém trilhas de pandeiro/surdo e foi a origem das percussões extras).
-          s=s.replace("if(s.id==='midi_repo_samba1')s.forceMeter=[2,4];","");
-          s=s.replace("['Samba1.mid','midi_repo_samba1','Ritmos Brasileiros','Samba 1',null],","");
-          s=s.replace("'midi_repo_latin_jazz_112'].includes(x.id)","'midi_repo_latin_jazz_112','midi_repo_samba1'].includes(x.id)");
-          const sambaLoadAnchor="if(normalizeAlunosPlaylistOrder())save();";
-          if(!s.includes(sambaLoadAnchor))throw new Error('Ponto de migração das músicas não encontrado.');
-          s=s.replace(sambaLoadAnchor,"""(DB.songs||[]).forEach(song=>{if(song.style==='midi_repo_samba1')song.style='samba';});
-          if(normalizeAlunosPlaylistOrder())save();""",1);
-          # Mantém integralmente a definição original de STYLES: bateria do kit, arranjo e andamento.
-          if(!s.includes("id:'samba',g:'Ritmos Brasileiros',n:'Samba',bpm:140"))throw new Error('Estilo Samba original não encontrado.');
-          if(s.includes("const sambaKitDrums=")||s.includes("if(st.id==='samba'&&nB===2)"))throw new Error('Ainda existe substituição artificial da bateria/percussão do Samba.');
+          # Restaura o Samba original: remove o MIDI Samba1, que contém trilhas de percussão.
+          s=s.replace("if(s.id==='midi_repo_samba1')s.forceMeter=[2,4];","")
+          s=s.replace("['Samba1.mid','midi_repo_samba1','Ritmos Brasileiros','Samba 1',null],","")
+          s=s.replace("'midi_repo_latin_jazz_112'].includes(x.id)","'midi_repo_latin_jazz_112','midi_repo_samba1'].includes(x.id)")
+          samba_load_anchor="if(normalizeAlunosPlaylistOrder())save();"
+          if samba_load_anchor not in s:
+            raise SystemExit('Ponto de migração das músicas não encontrado.')
+          s=s.replace(samba_load_anchor,"""(DB.songs||[]).forEach(song=>{if(song.style==='midi_repo_samba1')song.style='samba';});
+          if(normalizeAlunosPlaylistOrder())save();""",1)
+          # Mantém a definição original do estilo Samba: 140 BPM e arranjo/bateria originais.
+          if "id:'samba',g:'Ritmos Brasileiros',n:'Samba',bpm:140" not in s:
+            raise SystemExit('Estilo Samba original não encontrado.')
+          if "const sambaKitDrums=" in s or "if(st.id==='samba'&&nB===2)" in s:
+            raise SystemExit('Ainda existe substituição artificial da bateria/percussão do Samba.')
           # Atualiza cache/manifesto para forçar a instalação da restauração.
-          s=s.replace('lm-v83','lm-v84');
+          s=s.replace('lm-v83','lm-v84')
           # Invalida cache do app instalado para garantir que o rollback seja carregado.
           s=s.replace('lm-v82','lm-v83')
           s=s.replace('lm-v81','lm-v83')
