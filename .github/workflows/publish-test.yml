@@ -392,8 +392,7 @@ jobs:
                 for(const h of EX.rh.filter(h=>Math.floor(h[0])===k)){"""
           if piano_old not in s: raise SystemExit('Trecho do piano do Samba não encontrado.')
           s=s.replace(piano_old,piano_new,1)
-          bass_old="""}else if(EX){evs=[];
-              for(const h of EX.bs.filter(h=>Math.floor(h[0])===k)){"""
+          bass_old="""}else if(EX){evs=[];"""
           bass_new="""}else if(st.id==='samba'&&nB===4){evs=[];
               if(cp&&!cp.nc){
                 const q=qInfo(cp.q),interval=(k%2===0)?0:(q.fifth??7);
