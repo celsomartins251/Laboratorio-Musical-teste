@@ -20,19 +20,26 @@ jobs:
           repository: celsomartins251/laboratorio-musical
           ref: main
           path: source
-      - name: Obter loop Jazz Real e script de integração do repositório de teste
+      - name: Obter arquivos MIDI do repositório de teste
         uses: actions/checkout@v4
         with:
           repository: celsomartins251/Laboratorio-Musical-teste
           ref: main
           path: testrepo
-      - name: Integrar gravação Jazz Real ao aplicativo de teste
+      - name: Integrar as cinco levadas MIDI ao aplicativo
         shell: bash
         run: |
-          test -s testrepo/loop_jazz.wav
-          cp testrepo/loop_jazz.wav source/loop_jazz.wav
+          set -euo pipefail
           mkdir -p source/jazz-midi
-          cp testrepo/jazz-midi/*.mid source/jazz-midi/
+          for f in \
+            Jazz_Balada_Vassoura_64bpm.mid \
+            Jazz_Rapido_Vassoura_180bpm.mid \
+            Swing_132bpm.mid \
+            Up_Swing_240bpm.mid \
+            Latin_Jazz_112bpm.mid; do
+            test -s "testrepo/jazz-midi/$f"
+            cp "testrepo/jazz-midi/$f" source/jazz-midi/
+          done
       - name: Corrigir PWA e roteamento dos instrumentos
         shell: bash
         run: |
@@ -276,8 +283,6 @@ jobs:
           """
           (root/'sw.js').write_text(sw,encoding='utf-8')
           PY
-      - name: Instalar opção Jazz Real com preservação de afinação
-        run: python3 testrepo/.github/scripts/install-jazz-wav.py source/index.html
       - name: Validar JavaScript e arquivos PWA
         working-directory: source
         run: |
@@ -296,6 +301,19 @@ jobs:
           for js in /tmp/lm-inline-*.js; do node --check "$js"; done
           test -s index.html
           test -s banco-enxuto.sf2
+          # Garantias: cinco arquivos presentes no site e nenhum Jazz Real baseado em WAV.
+          for f in \
+            Jazz_Balada_Vassoura_64bpm.mid \
+            Jazz_Rapido_Vassoura_180bpm.mid \
+            Swing_132bpm.mid \
+            Up_Swing_240bpm.mid \
+            Latin_Jazz_112bpm.mid; do
+            test -s "jazz-midi/$f"
+          done
+          ! grep -q "loop_jazz.wav\|Jazz Real (WAV)\|jazzLoopSource" index.html
+          for id in midi_repo_jazz_ballad_brush midi_repo_jazz_fast_brush midi_repo_jazz_swing_132 midi_repo_jazz_up_swing_240 midi_repo_latin_jazz_112; do
+            grep -q "$id" index.html
+          done
       - name: Preparar site
         uses: actions/upload-pages-artifact@v3
         with:
