@@ -12,12 +12,12 @@ def replace_once(old, new, label):
 
 # Nova opção de bateria: o áudio WAV fica separado dos padrões MIDI/sintéticos.
 replace_once(
-    "\n];\nconst styleById=id=>STYLES.find(s=>s.id===id)||STYLES[0];",
+    "\n];\nSTYLES.forEach(s=>{s.full=s.g+'-'+s.n;});",
     """
  {id:'jazzreal',g:'Jazz',n:'Jazz Real (WAV)',bpm:147,sw:.667,piano:'piano',bass:'acoustic',kit:'jazzwav',bk:'walk',
   d4:[],d3:[],c4:[[[0,.9],[1,.45],[2,.8],[3,.45]]],c3:[[[0,.9],[1,.45],[2,.8]]]},
 ];
-const styleById=id=>STYLES.find(s=>s.id===id)||STYLES[0];""",
+STYLES.forEach(s=>{s.full=s.g+'-'+s.n;});""",
     "inserção do estilo Jazz Real"
 )
 
