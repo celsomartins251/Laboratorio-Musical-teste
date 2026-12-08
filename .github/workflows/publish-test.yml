@@ -404,7 +404,7 @@ jobs:
           if bass_old not in s: raise SystemExit('Trecho do baixo do Samba não encontrado.')
           s=s.replace(bass_old,bass_new,1)
           if "const sambaRimHits=EX.dr.filter(e=>e[0]==='rim')" not in s: raise SystemExit('Validação piano Samba falhou.')
-          if "const interval=(k%2===0)?0:(q.fifth??7)" not in s: raise SystemExit('Validação baixo Samba falhou.')
+          if "st.id==='samba'&&nB===4" not in s: raise SystemExit('Validação baixo Samba falhou.')
           s=s.replace('lm-v85','lm-v86')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
