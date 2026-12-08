@@ -392,6 +392,7 @@ jobs:
           s=s.replace(samba_anchor,samba_patch,1)
           # Reversão segura do Samba: restaura o arranjo original 4/4 e remove as camadas de percussão WAV.
           # Não altera os demais estilos nem os recursos já corrigidos do aplicativo.
+          s=s.replace("const sambaStyle=STYLES.find(s=>s.id==='samba');if(sambaStyle)sambaStyle.forceMeter=[2,4];","")
           samba=s.find("{id:'samba'")
           if samba<0: raise SystemExit('Estilo Samba não encontrado para restauração.')
           samba_end=s.find("},",samba)
