@@ -20,6 +20,18 @@ jobs:
           repository: celsomartins251/laboratorio-musical
           ref: main
           path: source
+      - name: Obter loop Jazz Real e script de integração do repositório de teste
+        uses: actions/checkout@v4
+        with:
+          repository: celsomartins251/Laboratorio-Musical-teste
+          ref: main
+          path: testrepo
+      - name: Integrar gravação Jazz Real ao aplicativo de teste
+        shell: bash
+        run: |
+          test -s testrepo/loop_jazz.wav
+          cp testrepo/loop_jazz.wav source/loop_jazz.wav
+          python3 testrepo/.github/scripts/install-jazz-wav.py source/index.html
       - name: Corrigir PWA e roteamento dos instrumentos
         shell: bash
         run: |
