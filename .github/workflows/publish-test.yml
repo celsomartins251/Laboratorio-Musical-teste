@@ -374,8 +374,8 @@ jobs:
           if "if(s.id==='midi_repo_samba1')s.forceMeter=[2,4];" in s: raise SystemExit('Samba1 ainda força o compasso 2/4.')
           # Samba: piano acompanha exatamente os ataques do aro da caixa; baixo alterna fundamental e quinta em 1-2-3-4.
           piano_old="""}else if(EX){
-            if(cp&&!cp.nc){
-              for(const h of EX.rh.filter(h=>Math.floor(h[0])===k)){"""
+    if(cp&&!cp.nc){
+      for(const h of EX.rh.filter(h=>Math.floor(h[0])===k)){"""
           piano_new="""}else if(st.id==='samba'&&EX){
             if(cp&&!cp.nc){
               const sambaRimHits=EX.dr.filter(e=>e[0]==='rim').map(e=>e[1]).sort((a,b)=>a-b);
@@ -393,7 +393,7 @@ jobs:
           if piano_old not in s: raise SystemExit('Trecho do piano do Samba não encontrado.')
           s=s.replace(piano_old,piano_new,1)
           bass_old="""}else if(EX){evs=[];
-            for(const h of EX.bs.filter(h=>Math.floor(h[0])===k)){"""
+    for(const h of EX.bs.filter(h=>Math.floor(h[0])===k)){"""
           bass_new="""}else if(st.id==='samba'&&nB===4){evs=[];
             if(cp&&!cp.nc){
               const q=qInfo(cp.q),interval=(k%2===0)?0:(q.fifth??7);
