@@ -31,6 +31,8 @@ jobs:
         run: |
           test -s testrepo/loop_jazz.wav
           cp testrepo/loop_jazz.wav source/loop_jazz.wav
+          mkdir -p source/jazz-midi
+          cp testrepo/jazz-midi/*.mid source/jazz-midi/
       - name: Corrigir PWA e roteamento dos instrumentos
         shell: bash
         run: |
@@ -183,6 +185,14 @@ jobs:
           new_salsa="['Salsa.mid','midi_repo_salsa','Latin','Salsa',180]"
           if old_salsa not in s: raise SystemExit('Configuração de BPM da Salsa no repositório MIDI não encontrada.')
           s=s.replace(old_salsa,new_salsa,1)
+
+          # Disponibiliza as cinco novas levadas Jazz no seletor global de estilos.
+          jazz_entries = """['jazz-midi/Jazz_Balada_Vassoura_64bpm.mid','midi_repo_jazz_ballad_brush','Jazz','Jazz Balada · Vassourinha',64],['jazz-midi/Jazz_Rapido_Vassoura_180bpm.mid','midi_repo_jazz_fast_brush','Jazz','Jazz Rápido · Vassourinha',180],['jazz-midi/Swing_132bpm.mid','midi_repo_jazz_swing_132','Jazz','Swing · 132 BPM',132],['jazz-midi/Up_Swing_240bpm.mid','midi_repo_jazz_up_swing_240','Jazz','Up Swing · 240 BPM',240],['jazz-midi/Latin_Jazz_112bpm.mid','midi_repo_latin_jazz_112','Jazz','Jazz Latino · 112 BPM',112],"""
+          jazz_anchor = "['ritmos-midi-convertidos/ThrowbackPop.T547.mid','midi_repo_extra_38','Pop','Throwback Pop',null],];"
+          if jazz_anchor not in s:
+            raise SystemExit('Lista MIDI principal não encontrada para incluir as cinco levadas Jazz.')
+          s=s.replace(jazz_anchor,jazz_anchor[:-2]+","+jazz_entries+"]; ",1)
+
           # Preenche apenas uma lacuna isolada de bateria em seção Main, quando há acompanhamento
           # nos compassos vizinhos e o compasso vazio mantém piano/baixo. Pausas e fills são preservados.
           gap_helper="""function repairOneBarMidiDrumGaps(data){
