@@ -90,11 +90,10 @@ jobs:
             return changed;
           }
           """
-          const loadAnchor = "function load(){";
-          if(!s.includes(loadAnchor))throw new Error('load() não encontrado para ordenação Alunos.');
-          s=s.replace(loadAnchor,order_helper+loadAnchor,1)
+          load_anchor = "function load(){"
+          if load_anchor not in s: raise SystemExit('load() não encontrado para ordenação Alunos.')
+          s=s.replace(load_anchor,order_helper+load_anchor,1)
           s=s.replace('lm-v71','lm-v72')
-          s=s.replace('href="/laboratorio-musical/manifest.json"','href="./manifest.json"')
           s=s.replace('href="/laboratorio-musical/apple-touch-icon.png"','href="./apple-touch-icon.png"')
           s=s.replace("navigator.serviceWorker.register('/laboratorio-musical/sw.js',{updateViaCache:'none'})","navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})")
           # Mantém Mambo e Salsa no mesmo andamento solicitado: 180 BPM.
