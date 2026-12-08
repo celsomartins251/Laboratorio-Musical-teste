@@ -372,36 +372,36 @@ jobs:
           s=s.replace('lm-v83','lm-v84')
           if "['Samba1.mid','midi_repo_samba1'" in s: raise SystemExit('Samba1 ainda está registrado no catálogo.')
           if "if(s.id==='midi_repo_samba1')s.forceMeter=[2,4];" in s: raise SystemExit('Samba1 ainda força o compasso 2/4.')
-          # Samba: piano acompanha exatamente os ataques do aro da caixa; baixo alterna fundamental e quinta em 1-2-3-4.
+          # Samba: piano acompanha os ataques do aro; baixo alterna fundamental e quinta nos quatro tempos.
           piano_old="""}else if(EX){
-    if(cp&&!cp.nc){
-      for(const h of EX.rh.filter(h=>Math.floor(h[0])===k)){"""
+              if(cp&&!cp.nc){
+                for(const h of EX.rh.filter(h=>Math.floor(h[0])===k)){"""
           piano_new="""}else if(st.id==='samba'&&EX){
-            if(cp&&!cp.nc){
-              const sambaRimHits=EX.dr.filter(e=>e[0]==='rim').map(e=>e[1]).sort((a,b)=>a-b);
-              for(const hit of sambaRimHits.filter(beat=>Math.floor(beat)===k)){
-                const hc=shiftChord(chordAtBeat(chs,hit),Pl.shift,fl);if(!hc||hc==='n')continue;
-                const nextHit=sambaRimHits.find(beat=>beat>hit+1e-6);
-                const gap=nextHit==null?nB-hit:nextHit-hit;
-                const dur=Math.max(.06,Math.min(gap,chordLimitBeats(hit))*.86*spb);
-                getVoicing(hc,S.ext).forEach((m,i)=>pianoNote(m,t+(hit-k)*spb+i*.003,dur,.62,tm.piano));
+              if(cp&&!cp.nc){
+                const sambaRimHits=EX.dr.filter(e=>e[0]==='rim').map(e=>e[1]).sort((a,b)=>a-b);
+                for(const hit of sambaRimHits.filter(beat=>Math.floor(beat)===k)){
+                  const hc=shiftChord(chordAtBeat(chs,hit),Pl.shift,fl);if(!hc||hc==='n')continue;
+                  const nextHit=sambaRimHits.find(beat=>beat>hit+1e-6);
+                  const gap=nextHit==null?nB-hit:nextHit-hit;
+                  const dur=Math.max(.06,Math.min(gap,chordLimitBeats(hit))*.86*spb);
+                  getVoicing(hc,S.ext).forEach((m,i)=>pianoNote(m,t+(hit-k)*spb+i*.003,dur,.62,tm.piano));
+                }
               }
-            }
-          }else if(EX){
-            if(cp&&!cp.nc){
-              for(const h of EX.rh.filter(h=>Math.floor(h[0])===k)){"""
+            }else if(EX){
+              if(cp&&!cp.nc){
+                for(const h of EX.rh.filter(h=>Math.floor(h[0])===k)){"""
           if piano_old not in s: raise SystemExit('Trecho do piano do Samba não encontrado.')
           s=s.replace(piano_old,piano_new,1)
           bass_old="""}else if(EX){evs=[];
-    for(const h of EX.bs.filter(h=>Math.floor(h[0])===k)){"""
+              for(const h of EX.bs.filter(h=>Math.floor(h[0])===k)){"""
           bass_new="""}else if(st.id==='samba'&&nB===4){evs=[];
-            if(cp&&!cp.nc){
-              const q=qInfo(cp.q),interval=(k%2===0)?0:(q.fifth??7);
-              const pc=mod12(cp.root+interval),near=nearestPc(pc,Pl.prevBass,31,43);
-              evs.push({off:0,m:near,len:.88,v:.91});
-            }
-          }else if(EX){evs=[];
-            for(const h of EX.bs.filter(h=>Math.floor(h[0])===k)){"""
+              if(cp&&!cp.nc){
+                const q=qInfo(cp.q),interval=(k%2===0)?0:(q.fifth??7);
+                const pc=mod12(cp.root+interval),near=nearestPc(pc,Pl.prevBass,31,43);
+                evs.push({off:0,m:near,len:.88,v:.91});
+              }
+            }else if(EX){evs=[];
+              for(const h of EX.bs.filter(h=>Math.floor(h[0])===k)){"""
           if bass_old not in s: raise SystemExit('Trecho do baixo do Samba não encontrado.')
           s=s.replace(bass_old,bass_new,1)
           if "const sambaRimHits=EX.dr.filter(e=>e[0]==='rim')" not in s: raise SystemExit('Validação piano Samba falhou.')
