@@ -345,7 +345,9 @@ jobs:
           samba_load_anchor="if(normalizeAlunosPlaylistOrder())save();"
           if samba_load_anchor not in s:
             raise SystemExit('Ponto de migração das músicas não encontrado.')
-          s=s.replace(samba_load_anchor,"""(DB.songs||[]).forEach(song=>{if(song.style==='midi_repo_samba1')song.style='samba';});
+          s=s.replace(samba_load_anchor,"""let sambaMigrated=false;
+          (DB.songs||[]).forEach(song=>{if(song.style==='midi_repo_samba1'){song.style='samba';sambaMigrated=true;}});
+          if(sambaMigrated)save();
           if(normalizeAlunosPlaylistOrder())save();""",1)
           # Mantém a definição original do estilo Samba: 140 BPM e arranjo/bateria originais.
           if "id:'samba',g:'Ritmos Brasileiros',n:'Samba',bpm:140" not in s:
@@ -353,7 +355,7 @@ jobs:
           if "const sambaKitDrums=" in s or "if(st.id==='samba'&&nB===2)" in s:
             raise SystemExit('Ainda existe substituição artificial da bateria/percussão do Samba.')
           # Atualiza cache/manifesto para forçar a instalação da restauração.
-          s=s.replace('lm-v83','lm-v84')
+          s=s.replace('lm-v83','lm-v85')
           # Invalida cache do app instalado para garantir que o rollback seja carregado.
           s=s.replace('lm-v82','lm-v83')
           s=s.replace('lm-v81','lm-v83')
@@ -378,7 +380,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v84','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v85','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -388,7 +390,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v84';
+          const VERSAO='lm-v85';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
