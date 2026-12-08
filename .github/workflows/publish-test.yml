@@ -84,6 +84,8 @@ jobs:
              "  if(staticChordBar){\n    if(k===0){const hold=Math.max(.08,nB*spb*.98);getVoicing(cur,S.ext).forEach((m,i)=>pianoNote(m,t+i*.003,hold,.68,tm.piano));}\n  }else if(st.id==='midi_repo_choro'){\n    /* Choro:"),
             ("else pianoNote(ev.note,at,dur,vel,tm.piano);}}",
              "else if(!staticChordBar)pianoNote(ev.note,at,dur,vel,tm.piano);}}"),
+            ("else if(ev.role==='bass')bassNote(ev.note,at,dur,vel,tm.bass);",
+             "else if(ev.role==='bass'&&!staticChordBar)bassNote(ev.note,at,dur,vel,tm.bass);"),
             ("if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!st.forroArrangement&&st.id!=='midi_repo_choro')",
              "if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!staticChordBar&&!st.forroArrangement&&st.id!=='midi_repo_choro')")
           ]
