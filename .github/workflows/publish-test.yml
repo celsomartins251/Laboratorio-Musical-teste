@@ -368,7 +368,7 @@ jobs:
             const tambPhrase=(Pl.pos%2===0)?[0,.75,1.5,2.5,3.5]:[0,1,1.5,2.5,3];
             for(const hit of tambPhrase){if(hit>=k&&hit<k+1)drum('tamborim',t+swingMap(hit-k,sw)*spb,hit%1===0?.68:.52,tm.kit);}
           }
-"""
+          """
           if samba_anchor not in s: raise SystemExit('Ponto de programação rítmica do Samba não encontrado.')
           s=s.replace(samba_anchor,samba_patch,1)
           # Atualiza a versão de cache para que o aplicativo instalado descarte os arquivos antigos.
