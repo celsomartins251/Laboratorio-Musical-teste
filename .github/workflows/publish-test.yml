@@ -333,7 +333,7 @@ jobs:
           s=s.replace(play_anchor,latin_helper+play_anchor,1)
           midi_anchor="const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),dur=ev.role==='piano'?"
           if midi_anchor not in s: raise SystemExit('Início dos eventos MIDI não encontrado.')
-          s=s.replace(midi_anchor,"const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),harmonicMidi=!!(st.midi&&st.midiBars&&st.midiBars.some(b=>(b||[]).some(x=>x.role==='bass'))&&st.midiBars.some(b=>(b||[]).some(x=>x.role==='piano'))),eventChord=shiftChord(chordAtBeat(chs,beat),Pl.shift,fl),dur=(harmonicMidi&&(ev.role==='piano'||ev.role==='bass'))?Math.min(rawDur,chordLimitBeats(beat)*.90*spb):(ev.role==='piano'?",1)
+          s=s.replace(midi_anchor,"const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),harmonicMidi=!!(st.midi&&st.midiBars&&st.midiBars.some(b=>(b||[]).some(x=>x.role==='bass'||x.role==='piano'))),eventChord=shiftChord(chordAtBeat(chs,beat),Pl.shift,fl),dur=(harmonicMidi&&(ev.role==='piano'||ev.role==='bass'))?Math.min(rawDur,chordLimitBeats(beat)*.90*spb):(ev.role==='piano'?",1)
           if "harmonicMidi=!!(st.midi" not in s: raise SystemExit('Adaptação harmônica MIDI geral não foi inserida.')
           s=s.replace("Math.min(rawDur,chordLimitBeats(beat)*.90*spb):rawDur,vel=ev.velocity||.65;", "Math.min(rawDur,chordLimitBeats(beat)*.90*spb):rawDur),vel=ev.velocity||.65;",1)
           s=s.replace("bassNote(ev.note,at,dur,vel,tm.bass)", "bassNote(harmonicMidi?adaptMidiNoteToChord(ev.note,eventChord,'bass',st):ev.note,at,dur,vel,tm.bass)",1)
