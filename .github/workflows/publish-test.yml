@@ -244,7 +244,7 @@ jobs:
           if "version:11" not in m: raise SystemExit('Não foi possível atualizar a versão do parser MIDI.')
           mp.write_text(m,encoding='utf-8')
           # O SoundFont de 23 MB permanece no repositório original; o app de teste usa a URL pública original.
-          s=p.read_text(encoding='utf-8').replace("const SF_URL='banco-enxuto.sf2';",
+          s=s.replace("const SF_URL='banco-enxuto.sf2';",
             "const SF_URL='https://raw.githubusercontent.com/celsomartins251/laboratorio-musical/main/banco-enxuto.sf2';")
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
