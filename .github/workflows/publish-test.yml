@@ -125,7 +125,7 @@ jobs:
           m=m.replace("const inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');",
                       "const inst=namedInst||drumMap[e.note]||(e.note===3&&/bateria|drum|percuss/i.test(nm)?'kick':(e.note<35?'conga':'shaker'));")
           m=m.replace(" bars.forEach(b=>b.sort((a,c)=>a.beat-c.beat));",
-                      " /* Clave recebe aro em uníssono no canal principal da bateria. */\\n bars.forEach(b=>{const extra=[];for(const e of b){if(e.role==='drums'&&e.inst==='clave')extra.push({...e,inst:'aroCaixaBateria',velocity:Math.min(1,e.velocity*1.35)});}b.push(...extra);b.sort((a,c)=>a.beat-c.beat);});")
+                      " /* Clave recebe aro em uníssono no canal principal da bateria. */\n bars.forEach(b=>{const extra=[];for(const e of b){if(e.role==='drums'&&e.inst==='clave')extra.push({...e,inst:'aroCaixaBateria',velocity:Math.min(1,e.velocity*1.35)});}b.push(...extra);b.sort((a,c)=>a.beat-c.beat);});")
           if "version:8" not in m:
             m=m.replace("version:7", "version:8")
             m=m.replace("version:6", "version:8")
