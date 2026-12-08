@@ -6,3 +6,5 @@ A publicação de teste é automatizada pelo workflow em `.github/workflows/page
 
 
 Fluxo de publicação revisado em 07/12/2026.
+
+Biblioteca de jazz: cinco arquivos MIDI extraídos de `Levadas_Jazz_MIDI.zip` e carregados pelo seletor global de ritmos.
