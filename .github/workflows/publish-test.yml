@@ -31,7 +31,6 @@ jobs:
         run: |
           test -s testrepo/loop_jazz.wav
           cp testrepo/loop_jazz.wav source/loop_jazz.wav
-          python3 testrepo/.github/scripts/install-jazz-wav.py source/index.html
       - name: Corrigir PWA e roteamento dos instrumentos
         shell: bash
         run: |
@@ -130,6 +129,8 @@ jobs:
           """
           (root/'sw.js').write_text(sw,encoding='utf-8')
           PY
+      - name: Instalar opção Jazz Real com preservação de afinação
+        run: python3 testrepo/.github/scripts/install-jazz-wav.py source/index.html
       - name: Validar JavaScript e arquivos PWA
         working-directory: source
         run: |
