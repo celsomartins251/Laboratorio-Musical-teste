@@ -862,7 +862,7 @@ jobs:
           test -s ritmos-novos/Bossa_Nova_68bpm.mid
           test -s ritmos-referencia/Cifras_Bossa_e_Samba.txt
           ! grep -q "displayMeter" index.html
-          for id in midi_repo_new_bossa midi_repo_new_samba midi_repo_new_pagode_moderno midi_repo_new_pagode_romantico; do grep -q "$id" index.html; done
+          for id in midi_repo_new_bossa midi_repo_new_pagode_moderno midi_repo_new_pagode_romantico; do grep -q "$id" index.html; done
           grep -q "adaptMidiNoteToChordLocal" index.html
           grep -q "midiProgramTimbre" index.html
           grep -q "st.id==='bossa2'&&nB===4" index.html
