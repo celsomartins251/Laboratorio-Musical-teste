@@ -1205,7 +1205,7 @@ function drum(inst,t,v,kit){
   if(sfKit&&sfDrumPlay(inst,sfKit,t,v))return;
   const bus=drumBus(inst),C=Au.ctx,D=Au[bus]||Au.drums,S=Au.ds;
   if(inst==='pandeiroLoop'){const b=Au.sampleBuffers&&Au.sampleBuffers.pandeiroLoop;if(b){const speed=Math.max(.25,Math.min(5,b.duration*(Pl.bpm||60)/120));const src=C.createBufferSource(),g=C.createGain();src.buffer=b;src.playbackRate.setValueAtTime(speed,t);g.gain.value=.9*v;src.connect(g);g.connect(Au.drums);src.start(t);return;}return;}
-  const sampleKey=({triangle:'triangleOpen',triangleMute:'triangleClosed',triangleOpen2:'triangleOpen2'})[inst]||inst,sample=Au.sampleBuffers&&Au.sampleBuffers[sampleKey];if(sample){playS(sample,t,(inst==='pandeiro'?.65:.78)*v,0,1,D);return;}
+  const sampleKey=({triangle:'triangleOpen',triangleMute:'triangleClosed',triangleOpen2:'triangleOpen2',aroCaixaBateria:'aroCaixa'})[inst]||inst,sample=Au.sampleBuffers&&Au.sampleBuffers[sampleKey];if(sample){playS(sample,t,(inst==='pandeiro'?.65:.78)*v,0,1,D);return;}
   if(typeof kit==='string'&&kit.startsWith('sf:'))kit='kit';
   if(kit==='brush'){
     if(inst==='ride'){brushSweep(t,.22,.24*v,D);return;}
@@ -1313,7 +1313,7 @@ function sfSample(sf,idx){
   })().catch(e=>{delete sf.pend[idx];sf.cache[idx]=null;throw e;});
 }
 const SF_TRIM={piano:.78,bass:.85,drums:1.05};
-const SF_DRUM={kick:[36,35],surdo:[41],tantan:[64,62],pandeiro:[54],tamborim:[76],snare:[38,40],rim:[37,38],hh:[42],hhp:[44],ride:[51,59],shaker:[82,70],bongoHigh:[60],bongoLow:[61],conga:[62],congaOpen:[63],congaLow:[64],agogoHigh:[67],agogoLow:[68],clave:[75],cowbell:[56],triangle:[81],triangleMute:[80],triangleOpen2:[81],aroCaixa:[37],zabumbaGrave:[36],zabumbaAguda:[38,40],zabumbaVareta:[37]};
+const SF_DRUM={kick:[36,35],surdo:[41],tantan:[64,62],pandeiro:[54],tamborim:[76],snare:[38,40],rim:[37,38],hh:[42],hhp:[44],ride:[51,59],shaker:[82,70],bongoHigh:[60],bongoLow:[61],conga:[62],congaOpen:[63],congaLow:[64],agogoHigh:[67],agogoLow:[68],clave:[75],cowbell:[56],triangle:[81],triangleMute:[80],triangleOpen2:[81],aroCaixa:[37],aroCaixaBateria:[37],zabumbaGrave:[36],zabumbaAguda:[38,40],zabumbaVareta:[37]};
 const SF_DNOTES=[35,36,37,38,40,41,42,44,46,51,54,56,59,60,61,62,63,64,65,66,67,68,70,75,76,80,81,82];
 function sfPlay(slot,key,midi,t,dur,vel,drumChannel){
   const sf=SF.sf;if(!sf||!Au.ctx||typeof key!=='string')return false;
