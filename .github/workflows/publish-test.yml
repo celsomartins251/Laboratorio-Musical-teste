@@ -396,9 +396,9 @@ jobs:
           bass_new="""}else if(EX){evs=[];"""
           if bass_old not in s: raise SystemExit('Trecho do baixo do Samba não encontrado.')
           s=s.replace(bass_old,bass_new,1)
-          s=s.replace('lm-v86','lm-v91').replace('lm-v87','lm-v91')
+          s=s.replace('lm-v86','lm-v92').replace('lm-v87','lm-v92').replace('lm-v91','lm-v92')
           # Bossa Nova: dois compassos de 2/4 preservando a célula original de bateria.
-          old_style="const styleById=id=>STYLES.find(s=>s.id===id)||STYLES[0];"
+          old_style="const styleById=id=>{const target=LEGACY_JAZZ_STYLE_MAP[id];return STYLES.find(s=>s.id===(target&&STYLES.some(x=>x.id===target)?target:id))||STYLES[0];};"
           new_style=old_style+"\\nconst bossaStyle=STYLES.find(s=>s.id==='bossa');if(bossaStyle)bossaStyle.forceMeter=[2,4];"
           if old_style not in s: raise SystemExit('Seletor de estilos não encontrado para a Bossa Nova.')
           s=s.replace(old_style,new_style,1)
@@ -413,7 +413,7 @@ jobs:
               const aroHits=EX.dr.filter(e=>e[0]==='rim').map(e=>e[1]).sort((a,b)=>a-b);
               for(const hit of aroHits.filter(x=>Math.floor(x)===cycleStart+k)){
                 const localHit=hit-cycleStart,hc=shiftChord(chordAtBeat(chs,localHit),Pl.shift,fl);if(!hc||hc==='n')continue;
-                const nextHit=aroHits.find(x=>x>hit+1e-6),hold=Math.max(.12,Math.min(.9,nextHit==null?.72:nextHit-hit)*spb);
+                const nextHit=aroHits.find(x=>x>hit+1e-6),hold=Math.max(.12,Math.min(.9,nextHit==null ? .72 : nextHit-hit)*spb);
                 getVoicing(hc,S.ext).forEach((m,i)=>pianoNote(m,t+(localHit-k)*spb+i*.003,hold,.62,tm.piano));
               }
             }else if(cp&&!cp.nc){"""
@@ -442,7 +442,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v91','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v92','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -452,7 +452,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v91';
+          const VERSAO='lm-v92';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
