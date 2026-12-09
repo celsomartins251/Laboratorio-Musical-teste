@@ -408,7 +408,7 @@ jobs:
           s=s.replace(old_ex,new_ex,1)
           import re
 
-          s,piano_count=re.subn(r"\\}else if\\(EX\\)\\{\\s*if\\(cp&&!cp\\.nc\\)\\{",new_piano,s,count=1)
+          s,piano_count=re.subn(r"\}else if\(EX\)\{\s*if\(cp&&!cp\.nc\)\{",new_piano,s,count=1)
           if piano_count!=1: raise SystemExit("Bloco de piano da Bossa Nova não encontrado pelo padrão estrutural.")
           old_bass="}else if(EX){evs=[];"
           new_bass="""}else if(st.id==='bossa'&&nB===2){
