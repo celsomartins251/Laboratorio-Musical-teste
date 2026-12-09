@@ -1538,7 +1538,17 @@ function playBeat(){
   if(k===0)Pl.pat=pats[Math.floor(Pl.rnd()*pats.length)]||[];
   /* piano */
   const EX=st.ex&&nB===4?st.X.bars[Pl.pos%st.X.bars.length]:null;
-  if(multiChordBar){
+  if(st.id==='midi_repo_pandeiro_loop'||st.id==='midi_repo_choro'){
+    /* O loop de pandeiro é apenas percussão: a harmonia da cifra é disparada
+       separadamente, uma vez em cada posição de acorde do compasso 2/4. */
+    for(const x of chs){
+      if(x.c==='n'||x.b<k||x.b>=k+1)continue;
+      const hc=shiftChord(x.c,Pl.shift,fl),hold=Math.max(.08,chordLimitBeats(x.b)*spb*.94),at=t+(x.b-k)*spb;
+      if(hc==='n')continue;
+      const vo=st.id==='midi_repo_choro'?choroChordVoicing(hc):getVoicing(hc,S.ext);
+      vo.forEach((m,i)=>pianoNote(m,at+i*.003,hold,.72,tm.piano));
+    }
+  }else if(multiChordBar){
     /* Cada acorde escrito no compasso gera seu próprio ataque no ponto exato da cifra.
        Ex.: 2/4 = tempos 1 e 2; 4/4 = tempos 1 e 3. */
     for(const x of chs){
