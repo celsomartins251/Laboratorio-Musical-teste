@@ -1200,11 +1200,13 @@ function stretchBufferPreservePitch(input,speed){
 }
 function drum(inst,t,v,kit){
   if(kit==='none')return;
-  if(kit==='perc'){if(inst==='ride'||inst==='hh')inst='shaker';else if(['snare','hhp'].includes(inst))return;}
+  if(kit==='perc')kit='kit';
+  const sfKit=typeof kit==='string'&&kit.startsWith('sf:')?kit:((kit==='kit'||!kit)&&SF.sf?sfDefaultKeys().kit:null);
+  if(sfKit&&sfDrumPlay(inst,sfKit,t,v))return;
   const bus=drumBus(inst),C=Au.ctx,D=Au[bus]||Au.drums,S=Au.ds;
   if(inst==='pandeiroLoop'){const b=Au.sampleBuffers&&Au.sampleBuffers.pandeiroLoop;if(b){const speed=Math.max(.25,Math.min(5,b.duration*(Pl.bpm||60)/120));const src=C.createBufferSource(),g=C.createGain();src.buffer=b;src.playbackRate.setValueAtTime(speed,t);g.gain.value=.9*v;src.connect(g);g.connect(Au.pandeiro);src.start(t);return;}return;}
   const sampleKey=({triangle:'triangleOpen',triangleMute:'triangleClosed',triangleOpen2:'triangleOpen2'})[inst]||inst,sample=Au.sampleBuffers&&Au.sampleBuffers[sampleKey];if(sample){playS(sample,t,(inst==='pandeiro'?.65:.78)*v,0,1,D);return;}
-  if(typeof kit==='string'&&kit.startsWith('sf:')){if(sfDrumPlay(inst,kit,t,v))return;kit='kit';}
+  if(typeof kit==='string'&&kit.startsWith('sf:'))kit='kit';
   if(kit==='brush'){
     if(inst==='ride'){brushSweep(t,.22,.24*v,D);return;}
     if(inst==='snare'){brushSweep(t,.46,.95*v,D);return;}
@@ -1311,8 +1313,8 @@ function sfSample(sf,idx){
   })().catch(e=>{delete sf.pend[idx];sf.cache[idx]=null;throw e;});
 }
 const SF_TRIM={piano:.78,bass:.85,drums:1.05};
-const SF_DRUM={kick:[36,35],surdo:[41],tantan:[62,64,77],pandeiro:[54,61],tamborim:[76],snare:[38,40],rim:[37,38],hh:[42],hhp:[44],ride:[51,59],shaker:[70,82],bongoHigh:[60],bongoLow:[61],conga:[62],congaOpen:[63],congaLow:[64],agogoHigh:[67],agogoLow:[68],clave:[75],cowbell:[56]};
-const SF_DNOTES=[35,36,37,38,40,42,44,46,51,56,59,60,61,62,63,64,65,66,67,68,70,75,80,81,82];
+const SF_DRUM={kick:[36,35],surdo:[41],tantan:[64,62],pandeiro:[54],tamborim:[76],snare:[38,40],rim:[37,38],hh:[42],hhp:[44],ride:[51,59],shaker:[82,70],bongoHigh:[60],bongoLow:[61],conga:[62],congaOpen:[63],congaLow:[64],agogoHigh:[67],agogoLow:[68],clave:[75],cowbell:[56],triangle:[81],triangleMute:[80],triangleOpen2:[81],aroCaixa:[37],zabumbaGrave:[36],zabumbaAguda:[38,40],zabumbaVareta:[37]};
+const SF_DNOTES=[35,36,37,38,40,41,42,44,46,51,54,56,59,60,61,62,63,64,65,66,67,68,70,75,76,80,81,82];
 function sfPlay(slot,key,midi,t,dur,vel,drumChannel){
   const sf=SF.sf;if(!sf||!Au.ctx||typeof key!=='string')return false;
   const pi=sf.pmap[key.slice(3)];if(pi==null)return false;
@@ -1345,7 +1347,7 @@ function sfPlay(slot,key,midi,t,dur,vel,drumChannel){
   }
   return true;
 }
-function drumBus(inst){if(inst==='tantan')return'tantan';if(inst==='bongoHigh'||inst==='bongoLow')return'bongo';if(inst==='conga'||inst==='congaOpen'||inst==='congaLow')return'conga';if(inst==='pandeiroLoop')return'pandeiro';if(inst==='zabumbaGrave')return'zabumbaGrave';if(inst==='zabumbaAguda')return'zabumbaAguda';if(inst==='zabumbaVareta')return'zabumbaVareta';if(inst==='aroCaixa')return'aroCaixa';if(inst==='triangle'||inst==='triangleMute'||inst==='triangleOpen2')return'triangle';if(inst==='tamborim')return'tamborim';if(inst==='surdo')return'surdo';if(inst==='surdo2')return'surdo2';if(inst==='pandeiro')return'pandeiro';if(inst==='ganza')return'ganza';if(inst==='shaker')return'shaker';if(inst==='agogoHigh'||inst==='agogoLow')return'agogo';return'drums';}
+function drumBus(inst){return'drums';}
 function sfDrumPlay(inst,key,t,v){
   const ns=SF_DRUM[inst];if(!ns)return false;
   const vv=Math.min(1,.35+.65*v),bus=drumBus(inst);
@@ -1387,7 +1389,7 @@ async function sfRestore(){
     if(!(S.sf&&S.sf.keep))return;
     const blob=await sfIdbOp('readonly',s=>s.get('bank'));if(!blob)return;
     SF.sf=await sfParse(blob);
-    for(const [slot,k] of [['piano',S.tim.piano],['bass',S.tim.bass],['drums',S.tim.kit]])if(sfHas(k))await sfSlotLoad(slot,k,false);
+    for(const [slot,k] of [['piano',S.tim.piano],['bass',S.tim.bass]])if(sfHas(k))await sfSlotLoad(slot,k,false);const dk=S.tim.kit&&S.tim.kit.startsWith('sf:')?S.tim.kit:((!S.tim.kit||S.tim.kit==='kit'||S.tim.kit==='perc')?sfDefaultKeys().kit:null);if(dk&&sfHas(dk))await sfSlotLoad('drums',dk,false);
   }catch(e){console.warn('SF2',e);}
 }
 /* ---- Banco de sons do app (banco-enxuto.sf2, baixado automaticamente da mesma pasta do index.html e guardado pelo service worker) ---- */
@@ -1413,7 +1415,7 @@ async function sfLoadEmbedded(){
     if(pianoAcustico&&(!S.tim.piano||!/^sf:0:[0-3]$/.test(S.tim.piano)))S.tim.piano=pianoAcustico;
     try{saveSoon();if(first){if(!S.tim.bass&&!S.tim.kit)sfApplyDefaults();localStorage.setItem('lm.sfemb','1');toast('Banco de sons instalado: '+sf.presets.length+' timbres',3000);}}catch(e){}
     sfStatus(sfStatusText());
-    for(const [slot,k] of [['piano',S.tim.piano],['bass',S.tim.bass],['drums',S.tim.kit]])if(sfHas(k))await sfSlotLoad(slot,k,false);
+    for(const [slot,k] of [['piano',S.tim.piano],['bass',S.tim.bass]])if(sfHas(k))await sfSlotLoad(slot,k,false);const dk=S.tim.kit&&S.tim.kit.startsWith('sf:')?S.tim.kit:((!S.tim.kit||S.tim.kit==='kit'||S.tim.kit==='perc')?sfDefaultKeys().kit:null);if(dk&&sfHas(dk))await sfSlotLoad('drums',dk,false);
     return true;
   }catch(e){console.warn('SF2 do app',e);sfStatus('Banco de sons não baixado. Conecte à internet e reabra o app.');if(first)toast('Não foi possível baixar o banco de sons. Conecte à internet e reabra o app.',5000);return false;}
 }
@@ -2324,17 +2326,10 @@ function pPrac(pin){
 }
 const OPT_P=[['','Piano (padrão do estilo)'],['piano','Piano'],['epiano','Piano elétrico'],['guitar','Violão / guitarra'],['pad','Pad de cordas']];
 const OPT_B=[['','Baixo (padrão do estilo)'],['acoustic','Baixo acústico'],['electric','Baixo elétrico'],['synth','Baixo sintetizado']];
-const OPT_D=[['','Bateria (padrão do estilo)'],['kit','Bateria'],['brush','Vassourinhas'],['perc','Percussão'],['none','Sem bateria']];
+const OPT_D=[['','Bateria (padrão do estilo)'],['kit','Bateria'],['brush','Vassourinhas'],['none','Sem bateria']];
 let mixRaf=0;
-const MCH=[['piano','PIANO','#d6b06a'],['bass','BAIXO','#c98a5a'],['drums','BATERIA','#9fb7a5'],['bongo','BONGÔ','#c99b68'],['conga','CONGA','#d28a62'],['tamborim','TAMBORIM','#d6b06a'],['surdo','SURDO','#a9825b'],['shaker','OVINHO','#b8a16e'],['agogo','AGOGÔ','#a9b28a'],['click','CLIQUE','#9aa7c7'],['reverb','REVERB','#b79ad0']];
-function mixerChannels(){
- const st=P.song&&styleById(P.song.style),found=new Set();
- if(st&&st.midiBars)st.midiBars.forEach(bar=>bar.forEach(ev=>{if(ev.role==='drums'&&ev.inst)found.add(ev.inst==='pandeiroLoop'?'pandeiro':ev.inst);}));
- if(S.brazilKit&&brazilKitKey(st)){found.add('tantan');found.add('pandeiro');}
- const defs={tantan:['tantan','TANTÃ','#a9825b'],pandeiro:['pandeiro','PANDEIRO','#c49a68'],ganza:['ganza','GANZÁ','#b8a16e'],surdo2:['surdo2','SURDO 2','#98734f'],zabumbaGrave:['zabumbaGrave','ZABUMBA GRAVE','#98734f'],zabumbaAguda:['zabumbaAguda','ZABUMBA AGUDA','#c49a68'],zabumbaVareta:['zabumbaVareta','ZABUMBA VARETA','#b8a16e'],aroCaixa:['aroCaixa','ARO DE CAIXA','#9fb7a5'],triangle:['triangle','TRIÂNGULO','#d6b06a']};
- const present=[];for(const k of Object.keys(defs))if(found.has(k)){const d=defs[k];present.push(d);}
- return MCH.concat(present);
-}
+const MCH=[['piano','PIANO','#d6b06a'],['bass','BAIXO','#c98a5a'],['drums','BATERIA','#9fb7a5'],['click','CLIQUE','#9aa7c7'],['reverb','REVERB','#b79ad0']];
+function mixerChannels(){return MCH;}
 const fdb=v=>v<=0.004?'−∞':(20*Math.log10(v)).toFixed(1).replace('-','−');
 function mixMeters(){
   cancelAnimationFrame(mixRaf);const bufs={},lv={};
