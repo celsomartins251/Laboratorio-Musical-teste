@@ -837,6 +837,31 @@ function ensureChoroStyles(){const loop=[[{role:'drums',inst:'pandeiroLoop',beat
 function midiStylesLoad(){if(window._lmMidiLoaded)return;window._lmMidiLoaded=true;try{const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_extra_33','midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern','midi_repo_jazz_ballad_brush','midi_repo_jazz_fast_brush','midi_repo_jazz_swing_132','midi_repo_jazz_up_swing_240','midi_repo_latin_jazz_112'].includes(x.id));saved.forEach(x=>midiStyleAdd(x.data,x.id));ensureChoroStyles();STYLES.forEach(configureRepositoryMidiStyle);const mambo=STYLES.find(s=>s.id==='midi_repo_mambo'),salsa=STYLES.find(s=>s.id==='midi_repo_salsa');if(mambo)mambo.bpm=180;if(salsa)salsa.bpm=160;if(P.song&&P.song.style==='midi_repo_app_levadas'){P.song.style='midi_repo_mambo';P.song.bpm=180;}else if(P.song&&P.song.style==='midi_repo_mambo')P.song.bpm=180;else if(P.song&&P.song.style==='midi_repo_salsa')P.song.bpm=160;midiStylesSave();}catch(e){console.warn('MIDI salvo',e);}}
 function midiStylesSave(){const a=STYLES.filter(s=>s.midi).map(s=>({id:s.id,data:{name:s.n,group:s.g,bpm:s.bpm,beats:s.midiBeats,bars:s.midiBars,sections:s.midiSections||[],trackInfo:s.midiTracks||[],version:s.midiVersion||1}}));try{localStorage.setItem(MIDI_STORE,JSON.stringify(a));}catch(e){toast('Armazenamento local cheio: não foi possível guardar a levada MIDI.');}}
 function midiImportData(d,id){const s=midiStyleAdd(d,id);midiStylesSave();toast('Levada adicionada: '+s.n,3000);return s;}
+async function loadChoroZipFromRepository(){
+ const response=await fetch('./Chorinho_MIDI.zip',{cache:'no-store'});
+ if(!response.ok)throw Error('Não foi possível carregar Chorinho_MIDI.zip (HTTP '+response.status+').');
+ const bytes=new Uint8Array(await response.arrayBuffer()),view=new DataView(bytes.buffer),entries={};
+ let p=0;
+ while(p+30<=bytes.length&&view.getUint32(p,true)===0x04034b50){
+  const method=view.getUint16(p+8,true),size=view.getUint32(p+18,true),nameLen=view.getUint16(p+26,true),extraLen=view.getUint16(p+28,true);
+  const name=new TextDecoder().decode(bytes.subarray(p+30,p+30+nameLen)),start=p+30+nameLen+extraLen;
+  if(method!==0)throw Error('Compactação ZIP não suportada no arquivo '+name+'.');
+  if(start+size>bytes.length)throw Error('Arquivo MIDI truncado dentro do ZIP: '+name+'.');
+  entries[name]=bytes.slice(start,start+size).buffer;p=start+size;
+ }
+ const expected=['chorinho_percussao.mid','chorinho_surdo.mid','chorinho_pandeiro.mid','chorinho_tamborim.mid','chorinho_piano.mid'];
+ const missing=expected.filter(n=>!entries[n]);if(missing.length)throw Error('Faltam partes no ZIP: '+missing.join(', '));
+ const parts=expected.map(name=>window.LMMidiReader.parse(entries[name],name));
+ const base=parts.find(x=>x.name==='chorinho_percussao')||parts[0];
+ if(parts.some(x=>Math.abs((x.beats||0)-2)>.001))throw Error('As partes do Choro não estão todas em 2/4.');
+ const total=Math.max(...parts.map(x=>x.bars.length)),bars=Array.from({length:total},()=>[]);
+ parts.forEach(part=>part.bars.forEach((bar,i)=>{if(bars[i])bars[i].push(...bar.map(e=>({...e})));}));
+ bars.forEach(bar=>bar.sort((a,b)=>a.beat-b.beat));
+ const data={name:'Choro',group:'Choro',bpm:base.bpm||96,beats:2,bars,sections:[],trackInfo:parts.flatMap((part,i)=>part.trackInfo.map(t=>({...t,name:expected[i].replace('.mid','')+' · '+t.name}))),version:9};
+ const style=midiStyleAdd(data,'midi_repo_choro');
+ style.g='Choro';style.n='Choro';style.full='Choro-Choro';style.bpm=data.bpm;style.midiBeats=2;style.midiBars=bars;style.midiTracks=data.trackInfo;style.midiVersion=9;style.forceMeter=[2,4];style.sw=.5;style.bk='midi';style.forroArrangement=false;
+ return {parts:expected.length,bars:bars.length,bpm:data.bpm,events:bars.reduce((n,b)=>n+b.length,0)};
+}
 async function midiLoadRepository(pin){
 if(window._lmRepoMidiPromise)return window._lmRepoMidiPromise;
 window._lmRepoMidiPromise=(async()=>{
@@ -859,6 +884,7 @@ if(id.startsWith('midi_repo_brazil_kit_')){const key=id.replace('midi_repo_brazi
 midiStyleAdd(data,id);ok++;
 }catch(error){fail++;failed.push(file+': '+(error.message||error));console.warn('MIDI do repositório',file,error);}
 }));
+try{const choroResult=await loadChoroZipFromRepository();console.info('Choro MIDI atualizado pelo ZIP:',choroResult);}catch(choroError){console.error('Falha ao integrar Choro MIDI:',choroError);toast('Choro novo não carregou: '+(choroError.message||choroError),6500);}
 midiStylesSave();
 if(pin&&pin.isConnected)pStyle(pin);else if(window._lmStylePin&&window._lmStylePin.isConnected)pStyle(window._lmStylePin);
 if(fail)toast(ok+' de '+files.length+' levadas carregadas; falhas: '+failed.map(x=>x.split('/').pop()).join(', '),6500);
