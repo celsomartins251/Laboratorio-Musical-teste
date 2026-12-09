@@ -70,7 +70,7 @@ jobs:
           if old_cached not in s: raise SystemExit('Validação de cache das levadas MIDI não encontrada.')
           s=s.replace(old_cached,new_cached,1)
           old_midi_bar_loop="const midiBarIndex=midiPlaybackBar(st,song,bi),mb=st.midiBars[midiBarIndex]||[],ratio=nB/(st.midiBeats||4);for(const ev of mb){const beat=ev.beat*ratio;"
-          new_midi_bar_loop="const sourceBeats=st.midiBeats||4,sourceBarsPerBar=nB===4&&sourceBeats===2?2:1,barOffset=sourceBarsPerBar===2?Math.floor(k/sourceBeats)*sourceBeats:0,midiBarIndex=(midiPlaybackBar(st,song,bi)*sourceBarsPerBar+Math.floor(k/sourceBeats))%st.midiBars.length,rawMb=st.midiBars[midiBarIndex]||[],mb=st.id==='midi_repo_extra_04'?rawMb.filter(ev=>!(ev.channel===11&&ev.program===24)&&ev.channel!==8):rawMb,ratio=sourceBarsPerBar===2?1:nB/sourceBeats;for(const ev of mb){const beat=ev.beat*ratio+barOffset;"
+          new_midi_bar_loop="const sourceBeats=st.midiBeats||4,sourceBarsPerBar=nB===4&&sourceBeats===2?2:1,barOffset=sourceBarsPerBar===2?Math.floor(k/sourceBeats)*sourceBeats:0,midiBarIndex=(midiPlaybackBar(st,song,bi)*sourceBarsPerBar+Math.floor(k/sourceBeats))%st.midiBars.length,rawMb=st.midiBars[midiBarIndex]||[],mb=st.id==='midi_repo_extra_04'?rawMb.filter(ev=>!(ev.channel===11&&ev.program===24)):rawMb,ratio=sourceBarsPerBar===2?1:nB/sourceBeats;for(const ev of mb){const beat=ev.beat*ratio+barOffset;"
           if old_midi_bar_loop not in s: raise SystemExit('Grade de compassos MIDI não encontrada para compatibilizar 2/4 com 4/4.')
           s=s.replace(old_midi_bar_loop,new_midi_bar_loop,1)
           # Playlist Alunos: cada exercício é um acorde estático. Força o acorde-base
@@ -642,7 +642,7 @@ jobs:
           # As correções de áudio da Bossa introduzidas antes da v93 continuam intactas.
           s=s.replace('lm-v92','lm-v101')
           # Mambo passa a usar exatamente a célula de baixo da Salsa; invalida o cache anterior.
-          s=s.replace('lm-v101','lm-v110')
+          s=s.replace('lm-v101','lm-v115')
           # Kit automático de percussão brasileira para Samba, Pagode e Bossa Nova.
           kit_insert="const BRAZIL_KITS={};\nfunction brazilKitKey(st){if(!st)return null;const n=(String(st.id||'')+' '+String(st.n||'')+' '+String(st.full||'')).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();if(/bossa/.test(n))return'bossa';if(/pagode/.test(n))return/romantico|recomecar/.test(n)?'pagode_romantico':'pagode_moderno';if(/samba/.test(n))return'samba';return null;}\n"
           if "const BRAZIL_KITS={};" not in s:
@@ -790,7 +790,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v114','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v115','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -800,7 +800,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v114';
+          const VERSAO='lm-v115';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
@@ -869,7 +869,7 @@ jobs:
           grep -q "dur=rawDur" index.html
           grep -q "chordFollow" index.html
           grep -q "ev.channel===11&&ev.program===24" index.html
-          grep -q "ev.channel!==8" index.html
+          grep -q "ev.channel===11&&ev.program===24" index.html
           ! grep -q "mx-brkit" index.html
           grep -q "function mixerChannels(){" index.html
           ! grep -q "function mixerChannels(){return MCH;}" index.html
