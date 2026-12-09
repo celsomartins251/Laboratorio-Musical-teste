@@ -386,11 +386,15 @@ jobs:
             const firstCluster=segment.filter(x=>(x.sourceTick??x.beat)===firstTick);
             const anchor=Math.min(...firstCluster.map(x=>x.note));
             const q=qInfo(p.q),root=ev.role==='bass'?(p.bass!=null?p.bass:p.root):p.root;
-            const intervals=[...new Set([0,q.third,q.fifth,q.seventh,...(q.add||[])].filter(x=>x!=null).map(mod12))];
-            if(!intervals.length)return ev.note;
-            const rel=mod12(ev.note-anchor);let chosen=intervals[0],best=99;
-            for(const iv of intervals){const d=Math.min(mod12(rel-iv),mod12(iv-rel));if(d<best){best=d;chosen=iv;}}
-            const base=ev.note+root-mod12(anchor),targetPc=mod12(root+chosen);
+            const base=ev.note+root-mod12(anchor);
+            // O baixo recebe somente a transposição do centro tonal: intervalos, aproximações e desenho permanecem intactos.
+            if(ev.role==='bass')return base;
+            const rel=mod12(ev.note-anchor),add=q.add||[];let mapped=rel;
+            if(add.includes(rel))mapped=rel;
+            else if(rel===3||rel===4)mapped=q.third;
+            else if((rel===6||rel===7||rel===8)&&q.fifth!=null)mapped=q.fifth;
+            else if((rel===10||rel===11)&&q.seventh!=null)mapped=q.seventh;
+            const targetPc=mod12(root+mapped);
             let out=base,dist=Infinity;
             for(let oct=-2;oct<=2;oct++){const candidate=targetPc+12*(Math.round((base-targetPc)/12)+oct),d=Math.abs(candidate-base);if(d<dist){dist=d;out=candidate;}}
             return out;
