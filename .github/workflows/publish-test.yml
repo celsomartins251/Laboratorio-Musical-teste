@@ -290,7 +290,8 @@ jobs:
             const group=(arr,label,names)=>arr.length?'<optgroup label="'+label+'">'+arr.map(p=>'<option value="sf:'+p.bank+':'+p.prog+'"'+('sf:'+p.bank+':'+p.prog===cur?' selected':'')+'>'+String(p.prog).padStart(3,'0')+' · '+(names[p.prog]||p.name||'Saxofone')+'</option>').join('')+'</optgroup>':'';
             const accordion=group(presets,'SF2 · sanfona / acordeon',{21:'Sanfona / Accordion'});
             const sax=group(saxes,'SF2 · saxofones',{64:'Saxofone soprano',65:'Saxofone alto',66:'Saxofone tenor',67:'Saxofone barítono'});
-            return accordion+sax+html;
+            const accordionFallback=presets.length?'':'<optgroup label="Timbre alternativo"><option value="accordion"'+(cur==='accordion'?' selected':'')+'>Sanfona (timbre interno)</option></optgroup>';
+            return accordion+sax+accordionFallback+html;
           };
           """
           accordion_anchor="function sfDefaultKeys(){"
@@ -735,7 +736,7 @@ jobs:
           if s.count(old_load)!=2: raise SystemExit('Carregamento padrão de bateria SF2 mudou; publicação cancelada.')
           s=s.replace(old_load,new_load)
           # Invalida o cache PWA da publicação para entregar a nova configuração.
-          s=s.replace('lm-v119','lm-v125').replace('lm-v122','lm-v125').replace('lm-v123','lm-v125').replace('lm-v110','lm-v113').replace('lm-v113','lm-v114')
+          s=s.replace('lm-v119','lm-v126').replace('lm-v122','lm-v126').replace('lm-v123','lm-v126').replace('lm-v110','lm-v113').replace('lm-v113','lm-v114')
           if "function mixerChannels(){return MCH;}" not in s or "if(sfKit&&sfDrumPlay(inst,sfKit,t,v))return;" not in s:
             raise SystemExit('Validação final da bateria/SF2 falhou.')
           if "mx-brkit" in s or "Levada brasileira original: completa apenas" in s:
@@ -792,6 +793,23 @@ jobs:
           # O Choro foi removido do catálogo; não carregar mais seu ZIP.
           if "const drumInst=inst==='pandeiroLoop'?'pandeiro':inst" not in s:
             raise SystemExit('SF2 não está roteando pandeiro para o canal de percussão.')
+          # Corrige o preset GM Acoustic Grand Piano: mais nível, ataque definido e cauda de sustentação natural.
+          old_attack="at=Math.max(.003,tc(z.att))"
+          new_attack="at=(slot==='piano'&&key==='sf:0:0')?Math.min(.018,Math.max(.004,tc(z.att))):Math.max(.003,tc(z.att))"
+          if s.count(old_attack)!=1: raise SystemExit('Envelope de ataque SF2 mudou; ajuste do piano cancelado.')
+          s=s.replace(old_attack,new_attack,1)
+          old_release="rl=slot==='piano'?Math.min(.12,Math.max(.025,tc(z.rel))):Math.min(6,Math.max(.03,tc(z.rel)))"
+          new_release="rl=slot==='piano'?(key==='sf:0:0'?Math.min(.65,Math.max(.16,tc(z.rel))):Math.min(.12,Math.max(.025,tc(z.rel)))):Math.min(6,Math.max(.03,tc(z.rel)))"
+          if s.count(old_release)!=1: raise SystemExit('Envelope de release SF2 mudou; ajuste do piano cancelado.')
+          s=s.replace(old_release,new_release,1)
+          old_sustain="const S=Math.pow(10,-Math.min(1440,Math.max(0,z.sus))/200),peak=SF_TRIM[slot]*Math.pow(10,-Math.max(0,z.att0)/200)*(slot==='drums'?Math.pow(v,1.4):v*v);"
+          new_sustain="const acousticGrand=slot==='piano'&&key==='sf:0:0',S=Math.pow(10,-Math.min(acousticGrand?360:1440,Math.max(0,z.sus))/200),peak=SF_TRIM[slot]*(acousticGrand?1.65:1)*Math.pow(10,-Math.max(0,z.att0)/200)*(slot==='drums'?Math.pow(v,1.4):v*v);"
+          if s.count(old_sustain)!=1: raise SystemExit('Ganho/sustentação SF2 mudou; ajuste do piano cancelado.')
+          s=s.replace(old_sustain,new_sustain,1)
+          old_slot="async function sfSlotLoad(slot,key,preview){\n  if(!sfHas(key))return;"
+          new_slot="async function sfSlotLoad(slot,key,preview){\n  if(slot==='piano'&&key==='accordion'){if(preview){auInit();Au.ctx.resume();const t=Au.ctx.currentTime+.06;[60,64,67,71].forEach((m,i)=>pianoNote(m,t+i*.02,1.1,.8,'accordion'));}return;}\n  if(!sfHas(key))return;"
+          if s.count(old_slot)!=1: raise SystemExit('Carregamento do timbre SF2 mudou; fallback de sanfona cancelado.')
+          s=s.replace(old_slot,new_slot,1)
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
@@ -800,7 +818,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v122','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v126','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -810,7 +828,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v122';
+          const VERSAO='lm-v126';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
