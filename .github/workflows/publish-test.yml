@@ -112,12 +112,17 @@ jobs:
              "else if(!staticChordBar)pianoNote(ev.note,at,dur,vel,tm.piano);}}"),
             ("else if(ev.role==='bass')bassNote(ev.note,at,dur,vel,tm.bass);",
              "else if(ev.role==='bass')bassNote(ev.note,at,dur,vel,tm.bass);"),
-            ("if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!st.chordFollow&&!st.forroArrangement&&st.id!=='midi_repo_choro')",
+            ("if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!st.forroArrangement&&st.id!=='midi_repo_choro')",
              "if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!staticChordBar&&!st.forroArrangement&&st.id!=='midi_repo_choro')")
           ]
           for old,new in static_patch:
             if old not in s: raise SystemExit('Correção de acorde estático não encontrou: '+old[:70])
             s=s.replace(old,new,1)
+          # Não gera acordes/baixo de reserva nas novas levadas: só toca os eventos presentes no MIDI.
+          old_synth="if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!staticChordBar&&!st.forroArrangement&&st.id!=='midi_repo_choro')"
+          new_synth="if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!staticChordBar&&!st.chordFollow&&!st.forroArrangement&&st.id!=='midi_repo_choro')"
+          if old_synth not in s: raise SystemExit('Fallback de acompanhamento MIDI não encontrado.')
+          s=s.replace(old_synth,new_synth,1)
           # Esconde os cinco padrões Jazz antigos e redireciona cifras já cadastradas
           # para as novas levadas MIDI equivalentes, sem apagar as músicas dos alunos.
           old_styles="STYLES.forEach(s=>{s.full=s.g+'-'+s.n;});\nconst styleById=id=>STYLES.find(s=>s.id===id)||STYLES[0];"
@@ -316,8 +321,8 @@ jobs:
                       "if(/pandeiro/.test(n))return'pandeiro';if(/tamborim/.test(n))return'tamborim';if(/tantan/.test(n))return'conga';if(/repique/.test(n))return'congaOpen';")
           m=m.replace("surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo",
                       "surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo|tantan|repique|efeitos")
-          m=m.replace("const role=isDr?'drums':(isBass?'bass':'harmony');",
-                      "const role=isDr?'drums':(isBass?'bass':(/guia|melodia/.test(nm)?'melody':'piano'));")
+          m=m.replace("const role=isDr?'drums':(isBass?'bass':'piano');",
+                      "const role=isDr?'drums':(isBass?'bass':'harmony');")
           m=m.replace("const inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');",
                       "let inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');if(/tantan/.test(nm))inst=({62:'conga',64:'congaLow',77:'congaOpen'})[e.note]||'conga';if(/repique/.test(nm))inst=({60:'conga',63:'congaOpen'})[e.note]||'congaOpen';")
           m=m.replace("bars[bi].push({role,inst,beat,len,velocity:e.velocity/127,note:e.note,channel:e.channel,program:e.program,track:e.track});",
