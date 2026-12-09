@@ -110,7 +110,17 @@ jobs:
              "  if(staticChordBar){\n    if(k===0){const hold=Math.max(.08,nB*spb*.98);getVoicing(cur,S.ext).forEach((m,i)=>pianoNote(m,t+i*.003,hold,.68,tm.piano));}\n  }else if(st.id==='midi_repo_choro'){\n    /* Choro:"),
             ("else pianoNote(ev.note,at,dur,vel,tm.piano);}}",
              "else if(!staticChordBar)pianoNote(ev.note,at,dur,vel,tm.piano);}}"),
-            ("else if(ev.role==='bass')bassNote(ev.note,at,dur,vel,tm.bass);",
+            ("else if(ev.role==='bass'){
+      if(st.id==='midi_repo_mambo'){
+        const bp=parseChord(shiftChord(chordAtBeat(chs,beat),Pl.shift,fl));
+        if(bp&&!bp.nc){
+          const rel=ev.note-36,oct=Math.floor(rel/12),interval=((rel%12)+12)%12;
+          const root=bp.bass!=null?bp.bass:bp.root;
+          const chordNote=36+oct*12+root+interval;
+          bassNote(chordNote,at,Math.min(dur,Math.max(.045,chordLimitBeats(beat)*.90*spb)),vel,tm.bass);
+        }
+      }else bassNote(ev.note,at,dur,vel,tm.bass);
+    }",
              "else if(ev.role==='bass')bassNote(ev.note,at,dur,vel,tm.bass);"),
             ("if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!st.forroArrangement&&st.id!=='midi_repo_choro')",
              "if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!staticChordBar&&!st.forroArrangement&&st.id!=='midi_repo_choro')")
@@ -569,7 +579,7 @@ jobs:
           s=s.replace(old_drums,new_drums,1)
           # Reverte a alteração notacional v93 e preserva a forma anterior da partitura.
           # As correções de áudio da Bossa introduzidas antes da v93 continuam intactas.
-          s=s.replace('lm-v92','lm-v100')
+          s=s.replace('lm-v92','lm-v101')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
@@ -578,7 +588,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v100','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v101','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -588,7 +598,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v100';
+          const VERSAO='lm-v101';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
