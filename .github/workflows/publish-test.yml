@@ -266,7 +266,7 @@ jobs:
           if 'function rhythmFamily(st)' not in s:
             anchor_group="function pStyle(pin){"
             if anchor_group not in s: raise SystemExit('Ponto de entrada da lista de ritmos não encontrado.')
-            s=s.replace(anchor_group,group_patch+'\\n'+anchor_group,1)
+            s=s.replace(anchor_group,group_patch+'\n'+anchor_group,1)
           old_style_rows="STYLES.filter(s=>!s.hidden).map(s=>'<div class=\"row\" data-s=\"'+s.id+'\"><span class=\"lbl\" style=\"font-size:19px\">'+esc(s.full)+'</span><span class=\"cnt\">'+live().filter(x=>x.style===s.id).length+'</span></div>').join('')"
           new_style_rows="groupedRhythmMarkup(STYLES.filter(s=>!s.hidden),s=>'<div class=\"row\" data-s=\"'+s.id+'\"><span class=\"lbl\" style=\"font-size:19px\">'+esc(s.full)+'</span><span class=\"cnt\">'+live().filter(x=>x.style===s.id).length+'</span></div>')"
           if old_style_rows not in s: raise SystemExit('Lista de estilos da biblioteca não encontrada.')
