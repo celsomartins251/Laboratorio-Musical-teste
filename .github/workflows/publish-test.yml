@@ -58,7 +58,7 @@ jobs:
           root=Path('source')
           p=root/'index.html'
           s=p.read_text(encoding='utf-8')
-          old_style_config="function configureRepositoryMidiStyle(s){if(!s)return s;"
+          old_style_config="function configureRepositoryMidiStyle(s){if(!s)return s;if(['midi_repo_extra_28','midi_repo_extra_34','midi_repo_extra_35'].includes(s.id))s.hidden=false;"
           new_style_config="function configureRepositoryMidiStyle(s){if(!s)return s;if(s.id==='midi_repo_mambo'||s.id==='midi_repo_extra_04')s.chordFollow=true;if(/^midi_repo_new_/.test(s.id)){s.chordFollow=true;s.piano='piano';s.bass='acoustic';s.kit='kit';s.bk='midi';s.sw=.5;s.c4=[];s.c3=[];s.d4=[];s.d3=[];}"
           if old_style_config not in s: raise SystemExit('Configuração dos estilos MIDI não encontrada.')
           s=s.replace(old_style_config,new_style_config,1)
@@ -128,7 +128,7 @@ jobs:
           s=s.replace(old_styles,new_styles,1)
           # Remove Samba/Pagode da lista-base depois do ajuste do styleById legado.
           style_anchor="const styleById=id=>{const target=LEGACY_JAZZ_STYLE_MAP[id];"
-          style_patch="for(let i=STYLES.length-1;i>=0;i--){const st=STYLES[i];if(['midi_repo_extra_04','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico'].includes(st.id)||/pagode/i.test(String(st.n||'')+' '+String(st.full||'')))STYLES.splice(i,1);}const styleById=id=>{const target=LEGACY_JAZZ_STYLE_MAP[id];"
+          style_patch="for(let i=STYLES.length-1;i>=0;i--){const st=STYLES[i];if(['midi_repo_extra_04','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico'].includes(st.id)||/pagode/i.test(String(st.n||'')+' '+String(st.full||'')))STYLES.splice(i,1);else if(['midi_repo_extra_28','midi_repo_extra_34','midi_repo_extra_35'].includes(st.id))st.hidden=false;}const styleById=id=>{const target=LEGACY_JAZZ_STYLE_MAP[id];"
           if style_anchor not in s: raise SystemExit('Ponto final da lista de estilos não encontrado.')
           s=s.replace(style_anchor,style_patch,1)
           # Seleção automática de kit SF2 por estilo: Jazz usa kit Jazz GM e levadas
@@ -332,7 +332,7 @@ jobs:
 
           # Bloqueia a reinclusão de Samba/Pagode pela carga assíncrona da biblioteca MIDI.
           file_filter_anchor="let ok=0,fail=0;const failed=[];"
-          file_filter_patch="const removedStyleIds=new Set(['midi_repo_extra_04','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico']);const availableFiles=files.filter(x=>!removedStyleIds.has(x[1])&&!/pagode/i.test(String(x[3]||'')+' '+String(x[0]||'')));files.splice(0,files.length,...availableFiles);let ok=0,fail=0;const failed=[];"
+          file_filter_patch="const removedStyleIds=new Set(['midi_repo_extra_04','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico']);const restoredSambaIds=new Set(['midi_repo_extra_28','midi_repo_extra_34','midi_repo_extra_35']);const availableFiles=files.filter(x=>restoredSambaIds.has(x[1])||(!removedStyleIds.has(x[1])&&!/pagode/i.test(String(x[3]||'')+' '+String(x[0]||''))));for(const id of restoredSambaIds)if(!availableFiles.some(x=>x[1]===id))throw new Error('MIDI de samba que deve ser preservado não encontrado: '+id);files.splice(0,files.length,...availableFiles);let ok=0,fail=0;const failed=[];"
           if file_filter_anchor not in s: raise SystemExit('Ponto da carga assíncrona da biblioteca MIDI não encontrado.')
           s=s.replace(file_filter_anchor,file_filter_patch,1)
 
@@ -733,7 +733,7 @@ jobs:
           if s.count(old_load)!=2: raise SystemExit('Carregamento padrão de bateria SF2 mudou; publicação cancelada.')
           s=s.replace(old_load,new_load)
           # Invalida o cache PWA da publicação para entregar a nova configuração.
-          s=s.replace('lm-v110','lm-v113').replace('lm-v113','lm-v114')
+          s=s.replace('lm-v119','lm-v122').replace('lm-v110','lm-v113').replace('lm-v113','lm-v114')
           if "function mixerChannels(){return MCH;}" not in s or "if(sfKit&&sfDrumPlay(inst,sfKit,t,v))return;" not in s:
             raise SystemExit('Validação final da bateria/SF2 falhou.')
           if "mx-brkit" in s or "Levada brasileira original: completa apenas" in s:
@@ -868,6 +868,7 @@ jobs:
           grep -q "const multiple=starts.length>1" index.html
           grep -q "preloadMidiStylePrograms" index.html
           grep -q "dur=rawDur" index.html
+          for id in midi_repo_extra_28 midi_repo_extra_34 midi_repo_extra_35; do grep -q "$id" index.html; done
           grep -q "chordFollow" index.html
           grep -q "ev.channel===11&&ev.program===24" index.html
           grep -q "ev.channel===11&&ev.program===24" index.html
