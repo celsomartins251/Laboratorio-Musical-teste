@@ -1465,9 +1465,9 @@ function sfOptGroups(slot,cur){
   const pad=n=>String(n).padStart(3,'0'),opt=(p,prefix)=>{const k=prefix+p.bank+':'+p.prog;return'<option value="'+k+'"'+(k===cur?' selected':'')+'>'+(p.bank===0?'':p.bank+':')+pad(p.prog)+' '+esc(p.name)+'</option>';};
   const main=SF.sf,acc=SF.acc;
   const mainList=main?main.presets.filter(p=>slot==='drums'?p.bank===128:p.bank!==128):[];
-  const mainAccordion=slot==='piano'?mainList.filter(p=>/acordeon|accordion|sanfona/i.test(p.name)):[];
+  const mainAccordion=slot==='piano'?mainList.filter(p=>/giulietti/i.test(p.name)):[];
   const ordinary=mainList.filter(p=>!mainAccordion.includes(p));
-  const accList=slot==='piano'&&acc?acc.presets.filter(p=>/giulietti|acordeon|accordion|sanfona/i.test(p.name)):[];
+  const accList=slot==='piano'&&acc?acc.presets.filter(p=>/giulietti/i.test(p.name)):[];
   const suggested=ordinary.filter(p=>slot==='piano'?p.bank===0&&(p.prog<8||(p.prog>=24&&p.prog<32)||(p.prog>=16&&p.prog<21)||(p.prog>=88&&p.prog<96)):slot==='bass'?p.bank===0&&p.prog>=32&&p.prog<40:false);
   const other=ordinary.filter(p=>!suggested.includes(p));
   let out='';
