@@ -290,7 +290,7 @@ jobs:
           accordion_anchor="function sfDefaultKeys(){"
           if accordion_anchor not in s: raise SystemExit('Ponto de extensão do seletor SF2 não encontrado.')
           if 'const sfOptGroupsBase=sfOptGroups;' not in s:
-            s=s.replace(accordion_anchor,accordion_wrapper+'\\n'+accordion_anchor,1)
+            s=s.replace(accordion_anchor,accordion_wrapper+'\n'+accordion_anchor,1)
           s=s.replace('lm-v71','lm-v74')
           s=s.replace('lm-v74','lm-v75')
           if "function rhythmFamily(st)" not in s or "SF2 · sanfona / acordeon" not in s:
