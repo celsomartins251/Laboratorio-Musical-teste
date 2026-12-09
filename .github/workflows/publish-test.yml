@@ -435,6 +435,19 @@ jobs:
           new_drums="const bossaCycle=st.id==='bossa'&&nB===2,dp=bossaCycle?EX.dr:(EX?EX.dr:(nB===3?st.d3:st.d4)),kk=bossaCycle?(Pl.pos%2)*2+k:(nB===3?k:k%4);"
           if old_drums not in s: raise SystemExit('Seleção da célula de bateria não encontrada.')
           s=s.replace(old_drums,new_drums,1)
+          # Fórmula de compasso exibida: 2/4 em Samba, Bossa Nova e Baião.
+          # A propriedade displayMeter é exclusivamente notacional; não altera nB,
+          # o agendamento, as células MIDI, os instrumentos ou o andamento.
+          old_sig="const sg=b.sig||(i===0?(st.forceMeter||(['midi_repo_choro','midi_repo_pandeiro_loop'].includes(st.id)?[2,4]:song.sig)):null);"
+          new_sig="const sg=(i===0||b.sig)?(st.displayMeter||b.sig||(i===0?(st.forceMeter||(['midi_repo_choro','midi_repo_pandeiro_loop'].includes(st.id)?[2,4]:song.sig)):null)):null;"
+          if old_sig not in s: raise SystemExit('Renderização da fórmula de compasso não encontrada.')
+          s=s.replace(old_sig,new_sig,1)
+          old_meter="const bossaStyle=STYLES.find(s=>s.id==='bossa');if(bossaStyle)bossaStyle.forceMeter=[2,4];"
+          new_meter=old_meter+"\n['bossa','samba','baiao'].forEach(id=>{const st=STYLES.find(x=>x.id===id);if(st)st.displayMeter=[2,4];});"
+          if old_meter not in s: raise SystemExit('Configuração de Bossa Nova não encontrada.')
+          s=s.replace(old_meter,new_meter,1)
+          # Nova versão de cache para atualizar a partitura instalada.
+          s=s.replace('lm-v92','lm-v93')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
