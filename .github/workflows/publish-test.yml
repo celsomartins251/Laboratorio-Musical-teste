@@ -406,7 +406,7 @@ jobs:
           new_ex="const EX=st.ex&&(nB===4||(st.id==='bossa'&&nB===2))?st.X.bars[Pl.pos%st.X.bars.length]:null;"
           if old_ex not in s: raise SystemExit('Ativação do arranjo da Bossa Nova não encontrada.')
           s=s.replace(old_ex,new_ex,1)
-          old_piano="}else if(EX){\\n    if(cp&&!cp.nc){"
+          old_piano="}else if(EX){\\n              if(cp&&!cp.nc){"
           new_piano="""}else if(EX){
             if(st.id==='bossa'&&nB===2&&cp&&!cp.nc){
               const cycleStart=(Pl.pos%2)*2;
