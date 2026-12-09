@@ -1474,6 +1474,8 @@ async function sfLoadFile(file){
 async function sfRestore(){
   try{
     if(S.sf&&S.sf.keep){const blob=await sfIdbOp('readonly',s=>s.get('bank'));if(blob)SF.sf=await sfParse(blob);}
+    if(typeof S.tim.piano==='string'&&S.tim.piano.startsWith('acc:'))S.tim.piano='accordion';
+    if(S.tim.piano&&S.tim.piano.startsWith('sf:')&&SF.sf){const parts=S.tim.piano.slice(3).split(':').map(Number),oldPreset=SF.sf.presets.find(p=>p.bank===parts[0]&&p.prog===parts[1]);if(oldPreset&&/accordion|acordeon|sanfona/i.test(oldPreset.name))S.tim.piano='accordion';}
     try{await sfIdbOp('readwrite',s=>s.delete('acc-bank'));}catch(e){}
     for(const [slot,k] of [['piano',S.tim.piano],['bass',S.tim.bass]])if(sfHas(k))await sfSlotLoad(slot,k,false);
     const dk=S.tim.kit&&S.tim.kit.startsWith('sf:')?S.tim.kit:((!S.tim.kit||S.tim.kit==='kit'||S.tim.kit==='perc')&&SF.sf?sfDefaultKeys().kit:null);if(dk&&sfHas(dk))await sfSlotLoad('drums',dk,false);
@@ -1510,7 +1512,7 @@ async function sfBoot(){SF.booting=true;try{await sfRestore();if(!SF.sf)await sf
 function sfOptGroups(slot,cur){
   const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const pad=n=>String(n).padStart(3,'0'),opt=(p,prefix)=>{const k=prefix+p.bank+':'+p.prog;return'<option value="'+k+'"'+(k===cur?' selected':'')+'>'+(p.bank===0?'':p.bank+':')+pad(p.prog)+' '+esc(p.name)+'</option>';};
-  const main=SF.sf,mainList=main?main.presets.filter(p=>slot==='drums'?p.bank===128:p.bank!==128):[];
+  const main=SF.sf,mainList=main?main.presets.filter(p=>(slot==='drums'?p.bank===128:p.bank!==128)&&!(slot==='piano'&&/accordion|acordeon|sanfona/i.test(p.name))):[];
   const suggested=mainList.filter(p=>slot==='piano'?p.bank===0&&(p.prog<8||(p.prog>=24&&p.prog<32)||(p.prog>=16&&p.prog<21)||(p.prog>=88&&p.prog<96)):slot==='bass'?p.bank===0&&p.prog>=32&&p.prog<40:false);
   const other=mainList.filter(p=>!suggested.includes(p));
   let out=slot==='piano'?'<optgroup label="Sintetizador"><option value="accordion"'+(cur==='accordion'?' selected':'')+'>Sanfona sintetizada</option></optgroup>':'';
