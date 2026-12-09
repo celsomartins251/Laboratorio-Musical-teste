@@ -497,7 +497,17 @@ jobs:
           new_ex="const EX=st.ex&&nB===4?st.X.bars[Pl.pos%st.X.bars.length]:null;"
           if old_ex not in s: raise SystemExit('Ativação do arranjo da Bossa Nova não encontrada.')
           s=s.replace(old_ex,new_ex,1)
-          new_piano="""}else if(EX){
+          new_piano="""}else if(st.id==='midi_repo_mambo'){
+            // Completa os acordes da cifra nos pontos em que o MIDI não tem ataque de piano.
+            // Os ataques originais são preservados; não se cria uma segunda batida sobre eles.
+            const midiBarIndex=midiPlaybackBar(st,song,bi),midiBar=st.midiBars[midiBarIndex]||[];
+            const midiRatio=nB/(st.midiBeats||4);
+            const hasPianoAtBeat=midiBar.some(ev=>ev.role==='piano'&&Math.abs(ev.beat*midiRatio-k)<.06);
+            if(cp&&!cp.nc&&(k===0||changed)&&!hasPianoAtBeat){
+              const hold=Math.max(.08,chordLimitBeats(k)*spb*.94);
+              getVoicing(cur,S.ext).forEach((m,i)=>pianoNote(m,t+i*.003,hold,.68,tm.piano));
+            }
+          }else if(EX){
             if(st.id==='bossa'&&nB===2&&cp&&!cp.nc){
               const cycleStart=(Pl.pos%2)*2;
               const aroHits=EX.dr.filter(e=>e[0]==='rim').map(e=>e[1]).sort((a,b)=>a-b);
@@ -571,7 +581,7 @@ jobs:
           # As correções de áudio da Bossa introduzidas antes da v93 continuam intactas.
           s=s.replace('lm-v92','lm-v101')
           # Mambo passa a usar exatamente a célula de baixo da Salsa; invalida o cache anterior.
-          s=s.replace('lm-v101','lm-v103')
+          s=s.replace('lm-v101','lm-v104')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
