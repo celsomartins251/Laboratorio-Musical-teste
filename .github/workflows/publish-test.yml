@@ -312,13 +312,13 @@ jobs:
           parse_anchor="const data=window.LMMidiReader.parse(midiBuffer,baseName+'.mid');"
           if load_anchor not in s or parse_anchor not in s: raise SystemExit('Estrutura do carregador MIDI mudou; reparo de compassos cancelado.')
           s=s.replace(load_anchor,gap_helper+load_anchor,1)
-          s=s.replace(parse_anchor,parse_anchor+"repairOneBarMidiDrumGaps(data);",1)
+          s=s.replace(parse_anchor,parse_anchor+"repairOneBarMidiDrumGaps(data);if(id==='midi_repo_new_pagode_moderno'||id==='midi_repo_new_pagode_romantico'){const key=id==='midi_repo_new_pagode_romantico'?'pagode_romantico':'pagode_moderno';BRAZIL_KITS[key]={beats:data.beats||4,bars:data.bars.map(bar=>bar.filter(ev=>ev.role==='drums'&&['surdo','tantan','tamborim','pandeiro'].includes(ev.inst)))}}",1)
           # Atualiza o leitor MIDI para reprocessar a biblioteca toda e preservar trilhas de surdo nomeadas.
           mp=root/'midi-reader.js'
           m=mp.read_text(encoding='utf-8')
           m=m.replace("35:'surdo',36:'surdo',37:'tamborim'", "35:'kick',36:'kick',37:'aroCaixaBateria'").replace("75:'clave',76:'clave',77:'clave'", "75:'aroCaixaBateria',76:'aroCaixaBateria',77:'aroCaixaBateria'")
           m=m.replace("if(/pandeiro/.test(n))return'pandeiro';if(/tamborim/.test(n))return'tamborim';",
-                      "if(/pandeiro/.test(n))return'pandeiro';if(/tamborim/.test(n))return'tamborim';if(/tantan/.test(n))return'conga';if(/repique/.test(n))return'congaOpen';")
+                      "if(/pandeiro/.test(n))return'pandeiro';if(/tamborim|tamburim/.test(n))return'tamborim';if(/tanta|tantan/.test(n))return'tantan';if(/repique/.test(n))return'congaOpen';")
           m=m.replace("surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo",
                       "surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo|tantan|repique|efeitos")
           m=m.replace("const role=isDr?'drums':(isBass?'bass':'piano');",
@@ -328,13 +328,13 @@ jobs:
           m=m.replace("const isBass=isYamaha?e.channel===10:(/bass|baixo/.test(nm)||avg<46);",
                       "const isBass=namedBass||(!isDr&&(isYamaha?e.channel===10:avg<46));")
           m=m.replace("const inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');",
-                      "let inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');if(/tantan/.test(nm))inst=({62:'conga',64:'congaLow',77:'congaOpen'})[e.note]||'conga';if(/repique/.test(nm))inst=({60:'conga',63:'congaOpen'})[e.note]||'congaOpen';")
+                      "let inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');if(/tanta|tantan/.test(nm))inst='tantan';if(/repique/.test(nm))inst=({60:'conga',63:'congaOpen'})[e.note]||'congaOpen';")
           m=m.replace("bars[bi].push({role,inst,beat,len,velocity:e.velocity/127,note:e.note,channel:e.channel,program:e.program,track:e.track});",
                       "bars[bi].push({role,inst,beat,len,velocity:e.velocity/127,note:e.note,channel:e.channel,program:e.program,track:e.track,sourceTick:rel,trackName:tr.name});")
           m=m.replace("bars[bi].push({role,beat,len,velocity:e.velocity/127,note:e.note,channel:e.channel,program:e.program,track:e.track});",
                       "bars[bi].push({role,beat,len,velocity:e.velocity/127,note:e.note,channel:e.channel,program:e.program,track:e.track,sourceTick:rel,trackName:tr.name});")
-          m=m.replace("version:6", "version:13")
-          if "version:13" not in m: raise SystemExit('Não foi possível atualizar a versão do parser MIDI.')
+          m=m.replace("version:6", "version:14")
+          if "version:14" not in m: raise SystemExit('Não foi possível atualizar a versão do parser MIDI.')
           if "sourceTick:rel,trackName:tr.name" not in m or "role=isDr?'drums':(isBass?'bass':'piano')" not in m:
             raise SystemExit('O parser não preservou as pistas e a posição original dos eventos MIDI.')
           mp.write_text(m,encoding='utf-8')
@@ -588,7 +588,48 @@ jobs:
           # As correções de áudio da Bossa introduzidas antes da v93 continuam intactas.
           s=s.replace('lm-v92','lm-v101')
           # Mambo passa a usar exatamente a célula de baixo da Salsa; invalida o cache anterior.
-          s=s.replace('lm-v101','lm-v108')
+          s=s.replace('lm-v101','lm-v109')
+          # Kit automático de percussão brasileira para Samba, Pagode e Bossa Nova.
+          kit_insert="const BRAZIL_KITS={};\nfunction brazilKitKey(st){if(!st)return null;const n=(String(st.id||'')+' '+String(st.n||'')+' '+String(st.full||'')).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();if(/bossa/.test(n))return'bossa';if(/pagode/.test(n))return/romantico|recomecar/.test(n)?'pagode_romantico':'pagode_moderno';if(/samba/.test(n))return'samba';return null;}\n"
+          if "const BRAZIL_KITS={};" not in s:
+            if "function midiStyleAdd(d,id){" not in s: raise SystemExit('Ponto de inserção do kit brasileiro não encontrado.')
+            s=s.replace("function midiStyleAdd(d,id){",kit_insert+"function midiStyleAdd(d,id){",1)
+          kit_replacements=[
+            ("const DEF={theme:'dark',font:'serif',minorM:false,showPos:true,hiMarks:true,inst:0,mix:{piano:1,bass:.8,drums:1,bongo:.8,conga:.8,tamborim:.8,surdo:.8,surdo2:.8,pandeiro:.8,ganza:.8,shaker:.8,agogo:.8,zabumbaGrave:.8,zabumbaAguda:.8,zabumbaVareta:.8,aroCaixa:.8,triangle:.8,reverb:.2,click:1},",
+             "const DEF={theme:'dark',font:'serif',minorM:false,showPos:true,hiMarks:true,inst:0,brazilKit:true,mix:{piano:1,bass:.8,drums:1,bongo:.8,conga:.8,tamborim:.8,surdo:.8,surdo2:.8,pandeiro:.8,tantan:.8,ganza:.8,shaker:.8,agogo:.8,zabumbaGrave:.8,zabumbaAguda:.8,zabumbaVareta:.8,aroCaixa:.8,triangle:.8,reverb:.2,click:1},"),
+            ("Au.an={};['piano','bass','drums','bongo','conga','tamborim','surdo','surdo2','pandeiro','ganza','shaker','agogo','zabumbaGrave','zabumbaAguda','zabumbaVareta','aroCaixa','triangle','click']",
+             "Au.an={};['piano','bass','drums','bongo','conga','tamborim','surdo','surdo2','pandeiro','tantan','ganza','shaker','agogo','zabumbaGrave','zabumbaAguda','zabumbaVareta','aroCaixa','triangle','click']"),
+            ("['drums','bongo','conga','tamborim','surdo','surdo2','pandeiro','ganza','shaker','agogo','zabumbaGrave','zabumbaAguda','zabumbaVareta','aroCaixa','triangle']",
+             "['drums','bongo','conga','tamborim','surdo','surdo2','pandeiro','tantan','ganza','shaker','agogo','zabumbaGrave','zabumbaAguda','zabumbaVareta','aroCaixa','triangle']"),
+            ("['bongo','conga','tamborim','surdo','surdo2','pandeiro','ganza','shaker','agogo','zabumbaGrave','zabumbaAguda','zabumbaVareta','aroCaixa','triangle'].forEach",
+             "['bongo','conga','tamborim','surdo','surdo2','pandeiro','tantan','ganza','shaker','agogo','zabumbaGrave','zabumbaAguda','zabumbaVareta','aroCaixa','triangle'].forEach"),
+            ("function drumBus(inst){if(inst==='bongoHigh'",
+             "function drumBus(inst){if(inst==='tantan')return'tantan';if(inst==='bongoHigh'"),
+            ("const SF_DRUM={kick:[36,35],surdo:[36,35],snare:[38,40],rim:[37,38],hh:[42],hhp:[44],ride:[51,59],shaker:[70,82],bongoHigh:[60],bongoLow:[61],conga:[62],congaOpen:[63],congaLow:[64],tamborim:[65,66],agogoHigh:[67],agogoLow:[68],clave:[75],cowbell:[56]};",
+             "const SF_DRUM={kick:[36,35],surdo:[41],tantan:[62,64,77],pandeiro:[54,61],tamborim:[76],snare:[38,40],rim:[37,38],hh:[42],hhp:[44],ride:[51,59],shaker:[70,82],bongoHigh:[60],bongoLow:[61],conga:[62],congaOpen:[63],congaLow:[64],agogoHigh:[67],agogoLow:[68],clave:[75],cowbell:[56]};"),
+            ("const SF_DNOTES=[35,36,37,38,40,42,44,46,51,56,59,60,61,62,63,64,65,66,67,68,70,75,80,81,82];",
+             "const SF_DNOTES=[35,36,37,38,40,41,42,44,46,51,54,56,59,60,61,62,63,64,65,66,67,68,70,75,76,77,80,81,82];"),
+            ("case'surdo2':{const o=C.createOscillator()",
+             "case'tantan':{const o=C.createOscillator(),g=C.createGain(),f=C.createBiquadFilter();o.type='sine';o.frequency.setValueAtTime(145,t);o.frequency.exponentialRampToValueAtTime(82,t+.12);f.type='lowpass';f.frequency.value=520;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.34*v,t+.006);g.gain.exponentialRampToValueAtTime(.0008,t+.24);o.connect(f);f.connect(g);g.connect(D);o.start(t);o.stop(t+.26);nz(t,.035,'bandpass',850,.8,.055*v,D,.002);break;}\n    case'surdo2':{const o=C.createOscillator()"),
+            ("const defs={pandeiro:['pandeiro','PANDEIRO','#c49a68'],ganza:",
+             "if(S.brazilKit&&brazilKitKey(st)){found.add('tantan');found.add('pandeiro');}\n const defs={tantan:['tantan','TANTÃ','#a9825b'],pandeiro:['pandeiro','PANDEIRO','#c49a68'],ganza:"),
+            ("'<div class=\"mxs\">Timbres</div>'+",
+             "'<div class=\"mxs\">Kit brasileiro</div>'+(brazilKitKey(P.song&&styleById(P.song.style))?'<div class=\"sub\" style=\"justify-content:space-between\"><span>Levada automática · Samba / Pagode / Bossa Nova</span><label class=\"sw\"><input type=\"checkbox\" id=\"mx-brkit\"'+(S.brazilKit?' checked':'')+'><i></i><b></b></label></div>':'<div class=\"lab\">Disponível automaticamente nas músicas de Samba, Pagode e Bossa Nova.</div>')+'<div class=\"mxs\">Timbres</div>'+"),
+            ("$('#mx-ext',pin).onchange=e=>{S.ext=e.target.checked;saveSoon();};",
+             "$('#mx-ext',pin).onchange=e=>{S.ext=e.target.checked;saveSoon();};\n  const brkit=$('#mx-brkit',pin);if(brkit)brkit.onchange=e=>{S.brazilKit=e.target.checked;applyMix();saveSoon();pMix(pin);};"),
+            ("for(const [inst,off,v] of dp){if(Math.floor(off)!==kk)continue;const at=t+swingMap(off-kk,sw)*spb;drum(inst,at,v*(.9+Pl.rnd()*.2),tm.kit);}\n  if(st.midi&&st.midiBars&&st.midiBars.length){",
+             "for(const [inst,off,v] of dp){if(Math.floor(off)!==kk)continue;const at=t+swingMap(off-kk,sw)*spb;drum(inst,at,v*(.9+Pl.rnd()*.2),tm.kit);}\n  /* Levada brasileira original: completa apenas os instrumentos que não existem nas pistas da música. */\n  const brazilKey=S.brazilKit?brazilKitKey(st):null,kitCandidate=brazilKey&&BRAZIL_KITS[brazilKey],kitData=brazilKey&&(kitCandidate&&kitCandidate.bars.some(bar=>bar.length)?kitCandidate:BRAZIL_KITS.pagode_moderno);\n  if(kitData&&kitData.bars&&kitData.bars.length){const nativeKit=new Set();if(st&&Array.isArray(st.midiBars))st.midiBars.forEach(bar=>bar.forEach(ev=>{if(ev.role==='drums'&&ev.inst)nativeKit.add(ev.inst==='pandeiroLoop'?'pandeiro':ev.inst);}));const sourceBeats=kitData.beats||4,repeatBars=nB>=sourceBeats&&nB%sourceBeats===0?nB/sourceBeats:1,kitRatio=repeatBars===1?nB/sourceBeats:1;for(let rep=0;rep<repeatBars;rep++){const kitBar=kitData.bars[(Pl.pos*repeatBars+rep)%kitData.bars.length]||[];for(const ev of kitBar){const beat=rep*sourceBeats+ev.beat*kitRatio;if(Math.floor(beat)!==k||nativeKit.has(ev.inst))continue;drum(ev.inst,t+(beat-k)*spb,ev.velocity||.65,tm.kit);}}}\n  if(st.midi&&st.midiBars&&st.midiBars.length){"),
+            ("if(ev.role==='drums')drum(ev.inst,at,vel,tm.kit);else if(ev.role==='bass')",
+             "if(ev.role==='drums'){if(brazilKitKey(st)&&!S.brazilKit&&['surdo','tantan','tamborim','pandeiro'].includes(ev.inst))continue;drum(ev.inst,at,vel,tm.kit);}else if(ev.role==='bass')")
+          ];
+          for old,new in kit_replacements:
+            if old not in s: raise SystemExit('Integração do kit brasileiro falhou no trecho: '+old[:85])
+            s=s.replace(old,new,1)
+          # Aguarda a biblioteca MIDI para que o kit já esteja disponível no primeiro toque.
+          old_ready="const selectedMidiStyle=styleById(P.song.style);\n              if(selectedMidiStyle.chordFollow)"
+          new_ready="const selectedMidiStyle=styleById(P.song.style);\n              if(brazilKitKey(selectedMidiStyle)&&typeof midiLoadRepository==='function')await midiLoadRepository();\n              if(selectedMidiStyle.chordFollow)"
+          if old_ready not in s: raise SystemExit('Ponto de preparação do player não encontrado para o kit brasileiro.')
+          s=s.replace(old_ready,new_ready,1)
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
@@ -597,7 +638,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v108','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v109','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -607,7 +648,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v108';
+          const VERSAO='lm-v109';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
