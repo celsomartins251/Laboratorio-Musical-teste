@@ -323,6 +323,10 @@ jobs:
                       "surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo|tantan|repique|efeitos")
           m=m.replace("const role=isDr?'drums':(isBass?'bass':'piano');",
                       "const role=isDr?'drums':(isBass?'bass':'harmony');")
+          m=m.replace("const isDr=isYamaha?(e.channel===8||e.channel===9):(/drum|bateria|percuss|kit|zabumba|surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo/.test(nm)||e.channel===9);",
+                      "const namedBass=/bass|baixo/.test(nm);const isDr=!namedBass&&(/drum|bateria|percuss|kit|zabumba|surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo|tantan|repique|efeitos/.test(nm)||(isYamaha?(e.channel===8||e.channel===9):e.channel===9));")
+          m=m.replace("const isBass=isYamaha?e.channel===10:(/bass|baixo/.test(nm)||avg<46);",
+                      "const isBass=namedBass||(!isDr&&(isYamaha?e.channel===10:avg<46));")
           m=m.replace("const inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');",
                       "let inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');if(/tantan/.test(nm))inst=({62:'conga',64:'congaLow',77:'congaOpen'})[e.note]||'conga';if(/repique/.test(nm))inst=({60:'conga',63:'congaOpen'})[e.note]||'congaOpen';")
           m=m.replace("bars[bi].push({role,inst,beat,len,velocity:e.velocity/127,note:e.note,channel:e.channel,program:e.program,track:e.track});",
