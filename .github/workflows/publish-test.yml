@@ -110,18 +110,8 @@ jobs:
              "  if(staticChordBar){\n    if(k===0){const hold=Math.max(.08,nB*spb*.98);getVoicing(cur,S.ext).forEach((m,i)=>pianoNote(m,t+i*.003,hold,.68,tm.piano));}\n  }else if(st.id==='midi_repo_choro'){\n    /* Choro:"),
             ("else pianoNote(ev.note,at,dur,vel,tm.piano);}}",
              "else if(!staticChordBar)pianoNote(ev.note,at,dur,vel,tm.piano);}}"),
-            ("else if(ev.role==='bass'){
-      if(st.id==='midi_repo_mambo'){
-        const bp=parseChord(shiftChord(chordAtBeat(chs,beat),Pl.shift,fl));
-        if(bp&&!bp.nc){
-          const rel=ev.note-36,oct=Math.floor(rel/12),interval=((rel%12)+12)%12;
-          const root=bp.bass!=null?bp.bass:bp.root;
-          const chordNote=36+oct*12+root+interval;
-          bassNote(chordNote,at,Math.min(dur,Math.max(.045,chordLimitBeats(beat)*.90*spb)),vel,tm.bass);
-        }
-      }else bassNote(ev.note,at,dur,vel,tm.bass);
-    }",
-             "else if(ev.role==='bass')bassNote(ev.note,at,dur,vel,tm.bass);"),
+            ("else if(ev.role==='bass')bassNote(ev.note,at,dur,vel,tm.bass);",
+             "else if(ev.role==='bass'){\\n      if(st.id==='midi_repo_mambo'){\\n        const bp=parseChord(shiftChord(chordAtBeat(chs,beat),Pl.shift,fl));\\n        if(bp&&!bp.nc){\\n          const rel=ev.note-36,oct=Math.floor(rel/12),interval=((rel%12)+12)%12;\\n          const root=bp.bass!=null?bp.bass:bp.root;\\n          const chordNote=36+oct*12+root+interval;\\n          bassNote(chordNote,at,Math.min(dur,Math.max(.045,chordLimitBeats(beat)*.90*spb)),vel,tm.bass);\\n        }\\n      }else bassNote(ev.note,at,dur,vel,tm.bass);\\n    }"),
             ("if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!st.forroArrangement&&st.id!=='midi_repo_choro')",
              "if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!staticChordBar&&!st.forroArrangement&&st.id!=='midi_repo_choro')")
           ]
