@@ -52,6 +52,8 @@ jobs:
             test -s "testrepo/$f"
             cp "testrepo/$f" source/ritmos-referencia/
           done
+          test -s testrepo/Chorinho_MIDI.zip
+          cp testrepo/Chorinho_MIDI.zip source/Chorinho_MIDI.zip
       - name: Corrigir PWA e roteamento dos instrumentos
         shell: bash
         run: |
@@ -725,6 +727,44 @@ jobs:
             raise SystemExit('Ainda existe unificação dos canais.')
           if "g.connect(Au.pandeiro);src.start(t);return;}return;}" not in s:
             raise SystemExit('Pandeiro ainda está roteado para a bateria.')
+          # Carrega as cinco partes do Choro diretamente do ZIP enviado pelo usuário.
+          choro_helper = r"""
+          async function loadChoroZipFromRepository(){
+           const response=await fetch('./Chorinho_MIDI.zip',{cache:'no-store'});
+           if(!response.ok)throw Error('Não foi possível carregar Chorinho_MIDI.zip (HTTP '+response.status+').');
+           const bytes=new Uint8Array(await response.arrayBuffer()),view=new DataView(bytes.buffer),entries={};
+           let p=0;
+           while(p+30<=bytes.length&&view.getUint32(p,true)===0x04034b50){
+            const method=view.getUint16(p+8,true),size=view.getUint32(p+18,true),nameLen=view.getUint16(p+26,true),extraLen=view.getUint16(p+28,true);
+            const name=new TextDecoder().decode(bytes.subarray(p+30,p+30+nameLen)),start=p+30+nameLen+extraLen;
+            if(method!==0)throw Error('Compactação ZIP não suportada no arquivo '+name+'.');
+            if(start+size>bytes.length)throw Error('Arquivo MIDI truncado dentro do ZIP: '+name+'.');
+            entries[name]=bytes.slice(start,start+size).buffer;p=start+size;
+           }
+           const expected=['chorinho_percussao.mid','chorinho_surdo.mid','chorinho_pandeiro.mid','chorinho_tamborim.mid','chorinho_piano.mid'];
+           const missing=expected.filter(n=>!entries[n]);if(missing.length)throw Error('Faltam partes no ZIP: '+missing.join(', '));
+           const parts=expected.map(name=>window.LMMidiReader.parse(entries[name],name));
+           const base=parts[0];
+           if(parts.some(x=>Math.abs((x.beats||0)-2)>.001))throw Error('As partes do Choro não estão todas em 2/4.');
+           const total=Math.max(...parts.map(x=>x.bars.length)),bars=Array.from({length:total},()=>[]);
+           parts.forEach(part=>part.bars.forEach((bar,i)=>{if(bars[i])bars[i].push(...bar.map(e=>({...e})));}));
+           bars.forEach(bar=>bar.sort((a,b)=>a.beat-b.beat));
+           const data={name:'Choro',group:'Choro',bpm:base.bpm||96,beats:2,bars,sections:[],trackInfo:parts.flatMap((part,i)=>part.trackInfo.map(t=>({...t,name:expected[i].replace('.mid','')+' · '+t.name}))),version:9};
+           const style=midiStyleAdd(data,'midi_repo_choro');
+           style.g='Choro';style.n='Choro';style.full='Choro-Choro';style.bpm=data.bpm;style.midiBeats=2;style.midiBars=bars;style.midiTracks=data.trackInfo;style.midiVersion=9;style.forceMeter=[2,4];style.sw=.5;style.bk='midi';style.forroArrangement=false;
+           return {parts:expected.length,bars:bars.length,bpm:data.bpm,events:bars.reduce((n,b)=>n+b.length,0)};
+          }
+          """
+          anchor="async function midiLoadRepository(pin){"
+          if anchor not in s: raise SystemExit('Ponto de carregamento MIDI não encontrado.')
+          if 'async function loadChoroZipFromRepository' not in s:s=s.replace(anchor,choro_helper+anchor,1)
+          load_end="}));\\nmidiStylesSave();"
+          load_new="}));\\ntry{const choroResult=await loadChoroZipFromRepository();console.info('Choro MIDI atualizado pelo ZIP:',choroResult);}catch(choroError){console.error('Falha ao integrar Choro MIDI:',choroError);toast('Choro novo não carregou: '+(choroError.message||choroError),6500);}\\nmidiStylesSave();"
+          if load_end not in s: raise SystemExit('Final do carregamento MIDI não encontrado para integrar o Choro.')
+          s=s.replace(load_end,load_new,1)
+          s=s.replace('lm-v113','lm-v114')
+          if 'loadChoroZipFromRepository' not in s or "fetch('./Chorinho_MIDI.zip'" not in s:
+            raise SystemExit('Integração do ZIP do Choro não foi confirmada.')
           if "const drumInst=inst==='pandeiroLoop'?'pandeiro':inst" not in s:
             raise SystemExit('SF2 não está roteando pandeiro para o canal de percussão.')
           p.write_text(s,encoding='utf-8')
