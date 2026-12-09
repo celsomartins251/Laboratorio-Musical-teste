@@ -397,6 +397,43 @@ jobs:
           if bass_old not in s: raise SystemExit('Trecho do baixo do Samba não encontrado.')
           s=s.replace(bass_old,bass_new,1)
           s=s.replace('lm-v86','lm-v91').replace('lm-v87','lm-v91')
+          # Bossa Nova: dois compassos de 2/4 preservando a célula original de bateria.
+          old_style="const styleById=id=>STYLES.find(s=>s.id===id)||STYLES[0];"
+          new_style=old_style+"\\nconst bossaStyle=STYLES.find(s=>s.id==='bossa');if(bossaStyle)bossaStyle.forceMeter=[2,4];"
+          if old_style not in s: raise SystemExit('Seletor de estilos não encontrado para a Bossa Nova.')
+          s=s.replace(old_style,new_style,1)
+          old_ex="const EX=st.ex&&nB===4?st.X.bars[Pl.pos%st.X.bars.length]:null;"
+          new_ex="const EX=st.ex&&(nB===4||(st.id==='bossa'&&nB===2))?st.X.bars[Pl.pos%st.X.bars.length]:null;"
+          if old_ex not in s: raise SystemExit('Ativação do arranjo da Bossa Nova não encontrada.')
+          s=s.replace(old_ex,new_ex,1)
+          old_piano="}else if(EX){\\n    if(cp&&!cp.nc){"
+          new_piano="""}else if(EX){
+            if(st.id==='bossa'&&nB===2&&cp&&!cp.nc){
+              const cycleStart=(Pl.pos%2)*2;
+              const aroHits=EX.dr.filter(e=>e[0]==='rim').map(e=>e[1]).sort((a,b)=>a-b);
+              for(const hit of aroHits.filter(x=>Math.floor(x)===cycleStart+k)){
+                const localHit=hit-cycleStart,hc=shiftChord(chordAtBeat(chs,localHit),Pl.shift,fl);if(!hc||hc==='n')continue;
+                const nextHit=aroHits.find(x=>x>hit+1e-6),hold=Math.max(.12,Math.min(.9,nextHit==null?.72:nextHit-hit)*spb);
+                getVoicing(hc,S.ext).forEach((m,i)=>pianoNote(m,t+(localHit-k)*spb+i*.003,hold,.62,tm.piano));
+              }
+            }else if(cp&&!cp.nc){"""
+          if old_piano not in s: raise SystemExit('Bloco de piano MIDI/arranjo não encontrado.')
+          s=s.replace(old_piano,new_piano,1)
+          old_bass="}else if(EX){evs=[];"
+          new_bass="""}else if(st.id==='bossa'&&nB===2){
+            evs=[];
+            if(cp&&!cp.nc){
+              const bp=parseChord(cur),q=qInfo(bp.q),root=nearestPc(bp.root,36,31,42);
+              const fifth=nearestPc(mod12(bp.root+(q.fifth??7)),root-5,root-8,root-3);
+              evs.push({off:0,m:k===0?root:fifth,len:.88,v:.84});
+            }
+          }else if(EX){evs=[];"""
+          if old_bass not in s: raise SystemExit('Ponto de inserção do baixo da Bossa Nova não encontrado.')
+          s=s.replace(old_bass,new_bass,1)
+          old_drums="const dp=EX?EX.dr:(nB===3?st.d3:st.d4),kk=nB===3?k:k%4;"
+          new_drums="const bossaCycle=st.id==='bossa'&&nB===2,dp=bossaCycle?EX.dr:(EX?EX.dr:(nB===3?st.d3:st.d4)),kk=bossaCycle?(Pl.pos%2)*2+k:(nB===3?k:k%4);"
+          if old_drums not in s: raise SystemExit('Seleção da célula de bateria não encontrada.')
+          s=s.replace(old_drums,new_drums,1)
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
