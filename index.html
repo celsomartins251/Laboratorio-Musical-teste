@@ -1204,7 +1204,7 @@ function drum(inst,t,v,kit){
   const sfKit=typeof kit==='string'&&kit.startsWith('sf:')?kit:((kit==='kit'||!kit)&&SF.sf?sfDefaultKeys().kit:null);
   if(sfKit&&sfDrumPlay(inst,sfKit,t,v))return;
   const bus=drumBus(inst),C=Au.ctx,D=Au[bus]||Au.drums,S=Au.ds;
-  if(inst==='pandeiroLoop'){const b=Au.sampleBuffers&&Au.sampleBuffers.pandeiroLoop;if(b){const speed=Math.max(.25,Math.min(5,b.duration*(Pl.bpm||60)/120));const src=C.createBufferSource(),g=C.createGain();src.buffer=b;src.playbackRate.setValueAtTime(speed,t);g.gain.value=.9*v;src.connect(g);g.connect(Au.pandeiro);src.start(t);return;}return;}
+  if(inst==='pandeiroLoop'){const b=Au.sampleBuffers&&Au.sampleBuffers.pandeiroLoop;if(b){const speed=Math.max(.25,Math.min(5,b.duration*(Pl.bpm||60)/120));const src=C.createBufferSource(),g=C.createGain();src.buffer=b;src.playbackRate.setValueAtTime(speed,t);g.gain.value=.9*v;src.connect(g);g.connect(Au.drums);src.start(t);return;}return;}
   const sampleKey=({triangle:'triangleOpen',triangleMute:'triangleClosed',triangleOpen2:'triangleOpen2'})[inst]||inst,sample=Au.sampleBuffers&&Au.sampleBuffers[sampleKey];if(sample){playS(sample,t,(inst==='pandeiro'?.65:.78)*v,0,1,D);return;}
   if(typeof kit==='string'&&kit.startsWith('sf:'))kit='kit';
   if(kit==='brush'){
