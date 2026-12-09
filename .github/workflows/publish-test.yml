@@ -316,7 +316,7 @@ jobs:
                       "surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo|tantan|repique|efeitos")
           m=m.replace("const role=isDr?'drums':(isBass?'bass':'piano');",
                       "const role=isDr?'drums':(isBass?'bass':(/guia|melodia/.test(nm)?'melody':'piano'));")
-          m=m.replace("if(e.tick<origin)continue;", "if(e.tick<origin||role==='melody')continue;")
+          m=m.replace("if(e.tick<origin||role==='melody')continue;", "if(e.tick<origin)continue;")
           m=m.replace("const inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');",
                       "const inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');")
           m=m.replace(" bars.forEach(b=>b.sort((a,c)=>a.beat-c.beat));",
@@ -393,8 +393,8 @@ jobs:
           s=s.replace(midi_anchor,"const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),eventChord=shiftChord(chordAtBeat(chs,beat),Pl.shift,fl),dur=(ev.role==='piano'||(st.chordFollow&&ev.role==='bass'))?",1)
           if "eventChord=shiftChord(chordAtBeat(chs,beat),Pl.shift,fl)" not in s: raise SystemExit('Adaptação harmônica do piano não foi inserida.')
           s=s.replace("pianoNote(ev.note,at,dur,vel,tm.piano)", "pianoNote(adaptMidiNoteToChord(ev.note,eventChord,'piano',st),at,dur,vel,tm.piano)",1)
-          const_branch="if(ev.role==='drums')drum(ev.inst,at,vel,tm.kit);else if(ev.role==='bass')bassNote(ev.note,at,dur,vel,tm.bass);else pianoNote(adaptMidiNoteToChord(ev.note,eventChord,'piano',st),at,dur,vel,tm.piano);"
-          const_branch_new="if(ev.role==='drums')drum(ev.inst,at,vel,tm.kit);else if(ev.role==='bass'){const midiNote=st.chordFollow?adaptMidiNoteToChordLocal(ev.note,eventChord,'bass',st,midiBarIndex):ev.note;if(Number.isFinite(midiNote))bassNote(midiNote,at,dur,vel,tm.bass);}else if(ev.role==='piano'){const midiNote=st.chordFollow?adaptMidiNoteToChordLocal(ev.note,eventChord,'piano',st,midiBarIndex):adaptMidiNoteToChord(ev.note,eventChord,'piano',st);if(Number.isFinite(midiNote))pianoNote(midiNote,at,dur,vel,tm.piano);}"
+          const_branch="if(ev.role==='drums')drum(ev.inst,at,vel,tm.kit);else if(ev.role==='bass')bassNote(ev.note,at,dur,vel,tm.bass);else if(!staticChordBar)pianoNote(adaptMidiNoteToChord(ev.note,eventChord,'piano',st),at,dur,vel,tm.piano);"
+          const_branch_new="if(ev.role==='drums')drum(ev.inst,at,vel,tm.kit);else if(ev.role==='bass'){const midiNote=st.chordFollow?adaptMidiNoteToChordLocal(ev.note,eventChord,'bass',st,midiBarIndex):ev.note;if(Number.isFinite(midiNote))bassNote(midiNote,at,dur,vel,tm.bass);}else if(ev.role==='melody'&&st.chordFollow){}else if(!staticChordBar){const midiNote=st.chordFollow?adaptMidiNoteToChordLocal(ev.note,eventChord,'piano',st,midiBarIndex):adaptMidiNoteToChord(ev.note,eventChord,'piano',st);if(Number.isFinite(midiNote))pianoNote(midiNote,at,dur,vel,tm.piano);}"
           if const_branch not in s: raise SystemExit('Roteamento de eventos MIDI não encontrado para acompanhamento harmônico.')
           s=s.replace(const_branch,const_branch_new,1)
           # Restaura o Samba original: remove o MIDI Samba1, que contém trilhas de percussão.
@@ -587,7 +587,7 @@ jobs:
             const d=window.LMMidiReader.parse(fs.readFileSync('ritmos-novos/'+file),file);
             const roles=new Set(d.bars.flatMap(b=>b.map(e=>e.role)));
             if(!roles.has('drums')||!roles.has('bass')||!roles.has('piano'))throw new Error(file+' sem trilhas de bateria, baixo e acompanhamento.');
-            if(roles.has('melody'))throw new Error(file+' deixou a melodia-guia no acompanhamento.');
+            if(file.startsWith('Pagode_')&&!roles.has('melody'))throw new Error(file+' não identificou a pista de melodia-guia para exclusão na reprodução.');
             if(d.beats!==2)throw new Error(file+' não foi identificado em 2/4.');
             console.log(file+': '+d.bars.length+' compassos, '+d.bpm+' BPM, '+[...roles].join('/'));
           }
