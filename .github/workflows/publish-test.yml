@@ -287,7 +287,7 @@ jobs:
             if(slot!=='piano'||!SF.sf)return html;
             const presets=SF.sf.presets.filter(p=>p.bank===0&&(p.prog===21||/accordion|bandoneon|harmonica|sanfona/i.test(p.name||'')));
             if(!presets.length)return html;
-            const options=presets.map(p=>'<option value="sf:'+p.bank+':'+p.prog+'"'+('sf:'+p.bank+':'+p.prog===cur?' selected':'')+'>'+String(p.prog).padStart(3,'0')+' Sanfona / Accordion</option>').join('');
+            const options=presets.map(p=>'<option value="sf:'+p.bank+':'+p.prog+'"'+('sf:'+p.bank+':'+p.prog===cur?' selected':'')+'>'+String(p.prog).padStart(3,'0')+' · Sanfona / Accordion</option>').join('');
             return '<optgroup label="SF2 · sanfona / acordeon">'+options+'</optgroup>'+html;
           };
           """
@@ -729,11 +729,11 @@ jobs:
           s,n=re.subn(r"function drumBus\(inst\)\{[^\n]*\}\nfunction sfDrumPlay", "function drumBus(inst){return'drums';}\nfunction sfDrumPlay", s, count=1)
           if n!=1: raise SystemExit('Não foi possível encaminhar todos os instrumentos ao canal BATERIA.')
           old_load="for(const [slot,k] of [['piano',S.tim.piano],['bass',S.tim.bass],['drums',S.tim.kit]])if(sfHas(k))await sfSlotLoad(slot,k,false);"
-          new_load="for(const [slot,k] of [['piano',S.tim.piano],['bass',S.tim.bass]])if(sfHas(k))await sfSlotLoad(slot,k,false);const dk=S.tim.kit&&S.tim.kit.startsWith('sf:')?S.tim.kit:((!S.tim.kit||S.tim.kit==='kit'||S.tim.kit==='perc')?sfDefaultKeys().kit:null);if(dk&&sfHas(dk))await sfSlotLoad('drums',dk,false);"
+          new_load="for(const [slot,k] of [['piano',S.tim.piano],['bass',S.tim.bass]])if(sfHas(k))await sfSlotLoad(slot,k,false);const dk=S.tim.kit&&S.tim.kit.startsWith('sf:')?S.tim.kit:((!S.tim.kit||S.tim.kit==='kit'||S.tim.kit==='perc')?sfDefaultKeys().kit:null);if(dk&&sfHas(dk))await sfSlotLoad('drums',dk,false);if(typeof P!=='undefined'&&P.panel==='mix'&&document.getElementById('panel-in'))pMix(document.getElementById('panel-in'));"
           if s.count(old_load)!=2: raise SystemExit('Carregamento padrão de bateria SF2 mudou; publicação cancelada.')
           s=s.replace(old_load,new_load)
           # Invalida o cache PWA da publicação para entregar a nova configuração.
-          s=s.replace('lm-v119','lm-v122').replace('lm-v110','lm-v113').replace('lm-v113','lm-v114')
+          s=s.replace('lm-v119','lm-v123').replace('lm-v122','lm-v123').replace('lm-v110','lm-v113').replace('lm-v113','lm-v114')
           if "function mixerChannels(){return MCH;}" not in s or "if(sfKit&&sfDrumPlay(inst,sfKit,t,v))return;" not in s:
             raise SystemExit('Validação final da bateria/SF2 falhou.')
           if "mx-brkit" in s or "Levada brasileira original: completa apenas" in s:
