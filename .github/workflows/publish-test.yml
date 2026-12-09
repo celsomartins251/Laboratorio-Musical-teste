@@ -156,7 +156,7 @@ jobs:
           if choro_load_old not in s: raise SystemExit('Inicialização automática do Choro não encontrada.')
           s=s.replace(choro_load_old,choro_load_new,1)
           old_saved="const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern'].includes(x.id));"
-          new_saved="const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern','midi_repo_choro','midi_repo_jazz_ballad_brush','midi_repo_jazz_fast_brush','midi_repo_jazz_swing_132','midi_repo_jazz_up_swing_240','midi_repo_latin_jazz_112','midi_repo_new_bossa','midi_repo_new_samba','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico','samba','midi_repo_samba1','midi_repo_rockblocks','midi_repo_extra_04'].includes(x.id));"
+          new_saved="const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern','midi_repo_choro','midi_repo_jazz_ballad_brush','midi_repo_jazz_fast_brush','midi_repo_jazz_swing_132','midi_repo_jazz_up_swing_240','midi_repo_latin_jazz_112','midi_repo_new_bossa','midi_repo_new_samba','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico','samba','midi_repo_samba1','midi_repo_rockblocks','midi_repo_extra_04','midi_repo_extra_28','midi_repo_extra_34','midi_repo_extra_35'].includes(x.id));"
           if old_saved not in s: raise SystemExit('Filtro de cache MIDI não encontrado.')
           s=s.replace(old_saved,new_saved,1)
           # Usa caminhos relativos também no manifesto para a publicação em subpasta.
@@ -330,8 +330,14 @@ jobs:
           if old_salsa not in s: raise SystemExit('Configuração de BPM da Salsa no repositório MIDI não encontrada.')
           s=s.replace(old_salsa,new_salsa,1)
 
+          # Bloqueia a reinclusão de Samba/Pagode pela carga assíncrona da biblioteca MIDI.
+          file_filter_anchor="let ok=0,fail=0;const failed=[];"
+          file_filter_patch="const removedStyleIds=new Set(['samba','midi_repo_samba1','midi_repo_rockblocks','midi_repo_extra_04','midi_repo_extra_28','midi_repo_extra_34','midi_repo_extra_35','midi_repo_new_samba','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico']);const availableFiles=files.filter(x=>!removedStyleIds.has(x[1])&&!/samba|pagode/i.test(String(x[3]||'')+' '+String(x[0]||'')));files.splice(0,files.length,...availableFiles);let ok=0,fail=0;const failed=[];"
+          if file_filter_anchor not in s: raise SystemExit('Ponto da carga assíncrona da biblioteca MIDI não encontrado.')
+          s=s.replace(file_filter_anchor,file_filter_patch,1)
+
           # Disponibiliza as cinco novas levadas Jazz no seletor global de estilos.
-          jazz_entries = """['jazz-midi/Jazz_Balada_Vassoura_64bpm.mid','midi_repo_jazz_ballad_brush','Jazz','Jazz Balada · Vassourinha',64],['jazz-midi/Jazz_Rapido_Vassoura_180bpm.mid','midi_repo_jazz_fast_brush','Jazz','Jazz Rápido · Vassourinha',180],['jazz-midi/Swing_132bpm.mid','midi_repo_jazz_swing_132','Jazz','Swing · 132 BPM',132],['jazz-midi/Up_Swing_240bpm.mid','midi_repo_jazz_up_swing_240','Jazz','Up Swing · 240 BPM',240],['jazz-midi/Latin_Jazz_112bpm.mid','midi_repo_latin_jazz_112','Jazz','Jazz Latino · 112 BPM',112],['ritmos-novos/Bossa_Nova_68bpm.mid','midi_repo_new_bossa','Ritmos Brasileiros','Bossa Nova · 68 BPM',68],['ritmos-novos/Samba_100bpm.mid','midi_repo_new_samba','Ritmos Brasileiros','Samba · 100 BPM',100],['ritmos-novos/Pagode_Moderno_Sem_Disfarce_86bpm.mid','midi_repo_new_pagode_moderno','Ritmos Brasileiros','Pagode Moderno · Sem Disfarce',86],['ritmos-novos/Pagode_Romantico_Recomecar_72bpm.mid','midi_repo_new_pagode_romantico','Ritmos Brasileiros','Pagode Romântico · Recomeçar',72],"""
+          jazz_entries = """['jazz-midi/Jazz_Balada_Vassoura_64bpm.mid','midi_repo_jazz_ballad_brush','Jazz','Jazz Balada · Vassourinha',64],['jazz-midi/Jazz_Rapido_Vassoura_180bpm.mid','midi_repo_jazz_fast_brush','Jazz','Jazz Rápido · Vassourinha',180],['jazz-midi/Swing_132bpm.mid','midi_repo_jazz_swing_132','Jazz','Swing · 132 BPM',132],['jazz-midi/Up_Swing_240bpm.mid','midi_repo_jazz_up_swing_240','Jazz','Up Swing · 240 BPM',240],['jazz-midi/Latin_Jazz_112bpm.mid','midi_repo_latin_jazz_112','Jazz','Jazz Latino · 112 BPM',112],['ritmos-novos/Bossa_Nova_68bpm.mid','midi_repo_new_bossa','Ritmos Brasileiros','Bossa Nova · 68 BPM',68],"""
           jazz_anchor = "['ritmos-midi-convertidos/ThrowbackPop.T547.mid','midi_repo_extra_38','Pop','Throwback Pop',null],];"
           if jazz_anchor not in s:
             raise SystemExit('Lista MIDI principal não encontrada para incluir as cinco levadas Jazz.')
