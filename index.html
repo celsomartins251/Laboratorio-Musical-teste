@@ -1468,7 +1468,7 @@ function sfOptGroups(slot,cur){
   const mainAccordion=slot==='piano'?mainList.filter(p=>/acordeon|accordion|sanfona/i.test(p.name)):[];
   const ordinary=mainList.filter(p=>!mainAccordion.includes(p));
   const accList=slot==='piano'&&acc?acc.presets.filter(p=>/giulietti|acordeon|accordion|sanfona/i.test(p.name)):[];
-  const suggested=ordinary.filter(p=>slot==='piano'?p.bank===0&&(p.prog<8||(p.prog>=24&&p.prog<32)||(p.prog>=16&&p.prog<21)||(p.prog>=88&&p.prog<96):slot==='bass'?p.bank===0&&p.prog>=32&&p.prog<40:false);
+  const suggested=ordinary.filter(p=>slot==='piano'?p.bank===0&&(p.prog<8||(p.prog>=24&&p.prog<32)||(p.prog>=16&&p.prog<21)||(p.prog>=88&&p.prog<96)):slot==='bass'?p.bank===0&&p.prog>=32&&p.prog<40:false);
   const other=ordinary.filter(p=>!suggested.includes(p));
   let out='';
   if(accList.length||mainAccordion.length)out+='<optgroup label="SANFONA · Giulietti">'+accList.map(p=>opt(p,'acc:')).join('')+mainAccordion.map(p=>opt(p,'sf:')).join('')+'</optgroup>';
