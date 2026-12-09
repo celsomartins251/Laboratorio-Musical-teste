@@ -524,7 +524,7 @@ jobs:
           # Regra global: em qualquer música/aba em 2/4, cada mudança de cifra deve
           # gerar um ataque harmônico se o arranjo ainda não tiver um ataque naquele tempo.
           old_global="  /* baixo */"
-          new_global="  /* Ataque harmônico universal em cada posição de acorde cadastrada no compasso. */\n  {\n    const midiBarIndex=midiPlaybackBar(st,song,bi),midiBar=(st.midiBars&&st.midiBars[midiBarIndex])||[];\n    const midiRatio=nB/(st.midiBeats||4);\n    const starts=(chs||[]).filter(x=>Number.isFinite(x.b)&&x.b>=k-1e-6&&x.b<k+1-1e-6).sort((a,b)=>a.b-b.b);\n    for(const x of starts){\n      const beat=x.b, hc=shiftChord(x.c,Pl.shift,fl);\n      if(!hc||hc==='n')continue;\n      const midiAttack=midiBar.some(ev=>ev.role==='piano'&&Math.abs(ev.beat*midiRatio-beat)<.04);\n      const exAttack=!!(EX&&EX.rh&&EX.rh.some(h=>Math.abs(h[0]-beat)<.04));\n      const patternAttack=(Pl.pat||[]).some(h=>Math.abs(h[0]-beat)<.04);\n      const atBeat=Math.abs(beat-k)<.04;\n      const existingBranchAttack=atBeat&&changed&&(st.id==='midi_repo_choro'||st.forroArrangement||st.id==='midi_repo_mambo'||st.id==='midi_repo_pandeiro_loop'||(!EX&&st.c4&&st.c4.length));\n      if(!midiAttack&&!exAttack&&!patternAttack&&!existingBranchAttack){\n        const hold=Math.max(.08,chordLimitBeats(beat)*spb*.94);\n        getVoicing(hc,S.ext).forEach((m,i)=>pianoNote(m,t+(beat-k)*spb+i*.003,hold,.68,tm.piano));\n      }\n    }\n  }\n  /* baixo */"
+          new_global="  /* Ataque harmônico universal em cada posição de acorde cadastrada no compasso. */\n  {\n    const midiBarIndex=midiPlaybackBar(st,song,bi),midiBar=(st.midiBars&&st.midiBars[midiBarIndex])||[];\n    const midiRatio=nB/(st.midiBeats||4);\n    const starts=(chs||[]).filter(x=>Number.isFinite(x.b)&&x.b>=k-1e-6&&x.b<k+1-1e-6).sort((a,b)=>a.b-b.b);\n    for(const x of starts){\n      const beat=x.b, hc=shiftChord(x.c,Pl.shift,fl);\n      if(!hc||hc==='n')continue;\n      const midiAttack=midiBar.some(ev=>ev.role==='piano'&&Math.abs(ev.beat*midiRatio-beat)<.04);\n      const exAttack=!!(EX&&EX.rh&&EX.rh.some(h=>Math.abs(h[0]-beat)<.04));\n      const patternAttack=(Pl.pat||[]).some(h=>Math.abs(h[0]-beat)<.04);\n      const atBeat=Math.abs(beat-k)<.04;\n      const existingBranchAttack=atBeat&&changed&&(st.id==='midi_repo_choro'||st.forroArrangement||st.id==='midi_repo_mambo'||(st.id==='midi_repo_pandeiro_loop'&&k>0)||(!EX&&st.c4&&st.c4.length&&!(st.bk==='whole'&&k>0)));\n      const midiFallbackAttack=!!(st.midi&&k===0&&!midiBar.some(ev=>ev.role==='piano')&&!st.forroArrangement&&st.id!=='midi_repo_choro');\n      if(!midiAttack&&!exAttack&&!patternAttack&&!existingBranchAttack&&!midiFallbackAttack){\n        const hold=Math.max(.08,chordLimitBeats(beat)*spb*.94);\n        getVoicing(hc,S.ext).forEach((m,i)=>pianoNote(m,t+(beat-k)*spb+i*.003,hold,.68,tm.piano));\n      }\n    }\n  }\n  /* baixo */"
 
           if old_global not in s: raise SystemExit('Ponto global de inserção da regra 2/4 não encontrado.')
           s=s.replace(old_global,new_global,1)
@@ -588,7 +588,7 @@ jobs:
           # As correções de áudio da Bossa introduzidas antes da v93 continuam intactas.
           s=s.replace('lm-v92','lm-v101')
           # Mambo passa a usar exatamente a célula de baixo da Salsa; invalida o cache anterior.
-          s=s.replace('lm-v101','lm-v107')
+          s=s.replace('lm-v101','lm-v108')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
@@ -597,7 +597,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v107','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v108','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -607,7 +607,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v107';
+          const VERSAO='lm-v108';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
