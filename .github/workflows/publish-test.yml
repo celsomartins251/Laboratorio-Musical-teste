@@ -66,9 +66,13 @@ jobs:
           if old_style_config not in s: raise SystemExit('Configuração dos estilos MIDI não encontrada.')
           s=s.replace(old_style_config,new_style_config,1)
           old_cached="if(existing&&id!=='midi_repo_forro_piseiro'&&existing.midiVersion>=5&&Array.isArray(existing.midiBars)&&existing.midiBars.some(b=>Array.isArray(b)&&b.length)){"
-          new_cached="if(existing&&id!=='midi_repo_forro_piseiro'&&existing.midiVersion>=(id.startsWith('midi_repo_new_')?12:5)&&Array.isArray(existing.midiBars)&&existing.midiBars.some(b=>Array.isArray(b)&&b.length)){"
+          new_cached="if(existing&&id!=='midi_repo_forro_piseiro'&&existing.midiVersion>=(id.startsWith('midi_repo_new_')?12:11)&&Array.isArray(existing.midiBars)&&existing.midiBars.some(b=>Array.isArray(b)&&b.length)){"
           if old_cached not in s: raise SystemExit('Validação de cache das levadas MIDI não encontrada.')
           s=s.replace(old_cached,new_cached,1)
+          old_midi_bar_loop="const midiBarIndex=midiPlaybackBar(st,song,bi),mb=st.midiBars[midiBarIndex]||[],ratio=nB/(st.midiBeats||4);for(const ev of mb){const beat=ev.beat*ratio;"
+          new_midi_bar_loop="const sourceBeats=st.midiBeats||4,sourceBarsPerBar=nB===4&&sourceBeats===2?2:1,midiBarIndex=(midiPlaybackBar(st,song,bi)*sourceBarsPerBar+Math.floor(k/sourceBeats))%st.midiBars.length,mb=st.midiBars[midiBarIndex]||[],ratio=sourceBarsPerBar===2?1:nB/sourceBeats;for(const ev of mb){const beat=ev.beat*ratio+(sourceBarsPerBar===2?Math.floor(k/sourceBeats)*sourceBeats:0);"
+          if old_midi_bar_loop not in s: raise SystemExit('Grade de compassos MIDI não encontrada para compatibilizar 2/4 com 4/4.')
+          s=s.replace(old_midi_bar_loop,new_midi_bar_loop,1)
           # Playlist Alunos: cada exercício é um acorde estático. Força o acorde-base
           # em todos os compassos e ordena os exercícios sem tocar nas demais playlists.
           old_resolver="""function resolveChords(song,bi){
@@ -252,7 +256,6 @@ jobs:
              "case'clave':tone('sine',2450,t,t+.09,D,.19*v);tone('sine',3650,t,t+.05,D,.055*v);break;"),
             ("if((st.id==='midi_repo_mambo'||st.id==='midi_repo_salsa')&&nB===4){const claveHits=(Pl.pos%2===0?[1,2]:[0,1.5,3]);for(const hit of claveHits)if(Math.floor(hit)===k)drum('clave',t+(hit-k)*spb,.58,tm.kit);}",
              "if((st.id==='midi_repo_mambo'||st.id==='midi_repo_salsa')&&nB===4){const aroHits=(Pl.pos%2===0?[1,2]:[0,1.5,3]);for(const hit of aroHits)if(Math.floor(hit)===k)drum('aroCaixaBateria',t+(hit-k)*spb,.95,tm.kit);}"),
-            ("existing.midiVersion>=5", "existing.midiVersion>=11")
           ]
           for old,new in replacements:
             if old not in s: raise SystemExit('Patch de áudio/mixer não encontrado: '+old[:70])
