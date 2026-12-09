@@ -758,8 +758,8 @@ jobs:
           anchor="async function midiLoadRepository(pin){"
           if anchor not in s: raise SystemExit('Ponto de carregamento MIDI não encontrado.')
           if 'async function loadChoroZipFromRepository' not in s:s=s.replace(anchor,choro_helper+anchor,1)
-          load_end="}));\nmidiStylesSave();"
-          load_new="}));\ntry{const choroResult=await loadChoroZipFromRepository();console.info('Choro MIDI atualizado pelo ZIP:',choroResult);}catch(choroError){console.error('Falha ao integrar Choro MIDI:',choroError);toast('Choro novo não carregou: '+(choroError.message||choroError),6500);}\nmidiStylesSave();"
+          load_end="if(pin&&pin.isConnected)pStyle(pin);"
+          load_new="try{const choroResult=await loadChoroZipFromRepository();console.info('Choro MIDI atualizado pelo ZIP:',choroResult);}catch(choroError){console.error('Falha ao integrar Choro MIDI:',choroError);toast('Choro novo não carregou: '+(choroError.message||choroError),6500);}\nif(pin&&pin.isConnected)pStyle(pin);"
           if load_end not in s: raise SystemExit('Final do carregamento MIDI não encontrado para integrar o Choro.')
           s=s.replace(load_end,load_new,1)
           s=s.replace('lm-v113','lm-v114')
