@@ -322,7 +322,7 @@ jobs:
           m=m.replace("surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo",
                       "surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo|tantan|repique|efeitos")
           m=m.replace("const role=isDr?'drums':(isBass?'bass':'piano');",
-                      "const role=isDr?'drums':(isBass?'bass':'harmony');")
+                      "const role=isDr?'drums':(isBass?'bass':'piano');")
           m=m.replace("const isDr=isYamaha?(e.channel===8||e.channel===9):(/drum|bateria|percuss|kit|zabumba|surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo|tantan|repique|efeitos/.test(nm)||e.channel===9);",
                       "const namedBass=/bass|baixo/.test(nm);const isDr=!namedBass&&(/drum|bateria|percuss|kit|zabumba|surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo|tantan|repique|efeitos/.test(nm)||(isYamaha?(e.channel===8||e.channel===9):e.channel===9));")
           m=m.replace("const isBass=isYamaha?e.channel===10:(/bass|baixo/.test(nm)||avg<46);",
@@ -335,7 +335,7 @@ jobs:
                       "bars[bi].push({role,beat,len,velocity:e.velocity/127,note:e.note,channel:e.channel,program:e.program,track:e.track,sourceTick:rel,trackName:tr.name});")
           m=m.replace("version:6", "version:13")
           if "version:13" not in m: raise SystemExit('Não foi possível atualizar a versão do parser MIDI.')
-          if "sourceTick:rel,trackName:tr.name" not in m or "role=isDr?'drums':(isBass?'bass':'harmony')" not in m:
+          if "sourceTick:rel,trackName:tr.name" not in m or "role=isDr?'drums':(isBass?'bass':'piano')" not in m:
             raise SystemExit('O parser não preservou as pistas e a posição original dos eventos MIDI.')
           mp.write_text(m,encoding='utf-8')
           # Adaptação harmônica do piano MIDI; o baixo preserva integralmente o arquivo original.
@@ -528,7 +528,7 @@ jobs:
           s=s.replace(old_drums,new_drums,1)
           # Reverte a alteração notacional v93 e preserva a forma anterior da partitura.
           # As correções de áudio da Bossa introduzidas antes da v93 continuam intactas.
-          s=s.replace('lm-v92','lm-v95')
+          s=s.replace('lm-v92','lm-v96')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
@@ -537,7 +537,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v95','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v96','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -547,7 +547,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v95';
+          const VERSAO='lm-v96';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
@@ -621,8 +621,8 @@ jobs:
           for(const file of files){
             const d=window.LMMidiReader.parse(fs.readFileSync('ritmos-novos/'+file),file);
             const roles=new Set(d.bars.flatMap(b=>b.map(e=>e.role)));
-            if(!roles.has('drums')||!roles.has('bass')||!roles.has('harmony'))throw new Error(file+' sem bateria, baixo e instrumentos harmônicos preservados.');
-            if([...roles].some(x=>!['drums','bass','harmony'].includes(x)))throw new Error(file+' contém classificação de pista inesperada: '+[...roles]);
+            if(!roles.has('drums')||!roles.has('bass')||!roles.has('piano'))throw new Error(file+' sem bateria, baixo e instrumentos harmônicos preservados.');
+            if([...roles].some(x=>!['drums','bass','piano'].includes(x)))throw new Error(file+' contém classificação de pista inesperada: '+[...roles]);
             const events=d.bars.flat();
             if(events.some(e=>!Number.isInteger(e.sourceTick)||!e.trackName))throw new Error(file+' perdeu posição original ou identificação de pista.');
             if(events.some(e=>e.role!=='drums'&&!Number.isInteger(e.program)))throw new Error(file+' perdeu o programa GM de um instrumento melódico.');
