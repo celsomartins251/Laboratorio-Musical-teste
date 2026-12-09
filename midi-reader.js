@@ -1,7 +1,7 @@
 /* Leitor MIDI completo do Laboratório Musical: preserva canais, partes e seções Yamaha. */
 (function(){
 'use strict';
-const brazilDrumMap={41:'surdo',62:'tantan',64:'tantan',77:'tantan',54:'pandeiro',61:'pandeiro',76:'tamborim'};
+const brazilDrumMap={36:'kick',37:'rim',41:'surdo',42:'hh',43:'snare',45:'snare',47:'snare',48:'snare',49:'ride',54:'pandeiro',61:'pandeiro',62:'tantan',64:'tantan',76:'tamborim',77:'tantan'};
 const drumMap={17:'conga',18:'conga',19:'conga',20:'conga',21:'shaker',22:'shaker',23:'shaker',24:'conga',25:'conga',26:'conga',27:'conga',28:'conga',29:'conga',30:'conga',31:'conga',32:'conga',33:'conga',34:'conga',35:'surdo',36:'surdo',37:'tamborim',38:'snare',39:'snare',40:'snare',41:'snare',42:'hh',43:'snare',44:'hhp',45:'snare',46:'hhOpen',47:'snare',48:'snare',49:'ride',50:'snare',51:'ride',52:'ride',53:'ride',54:'shaker',55:'ride',56:'cowbell',57:'ride',58:'ride',59:'ride',60:'bongoHigh',61:'bongoLow',62:'conga',63:'congaOpen',64:'congaLow',65:'tamborim',66:'tamborim',67:'agogoHigh',68:'agogoLow',69:'shaker',70:'shaker',71:'shaker',72:'shaker',73:'shaker',74:'shaker',75:'clave',76:'clave',77:'clave',78:'conga',79:'conga',80:'triangleMute',81:'triangle',82:'shaker',83:'shaker',84:'shaker',85:'shaker',86:'shaker',87:'shaker',88:'shaker',89:'shaker'};
 function parse(input,name){
  const u=input instanceof Uint8Array?input:new Uint8Array(input),v=new DataView(u.buffer,u.byteOffset,u.byteLength);
