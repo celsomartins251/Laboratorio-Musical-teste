@@ -52,8 +52,6 @@ jobs:
             test -s "testrepo/$f"
             cp "testrepo/$f" source/ritmos-referencia/
           done
-          test -s testrepo/Chorinho_MIDI.zip
-          cp testrepo/Chorinho_MIDI.zip source/Chorinho_MIDI.zip
       - name: Corrigir PWA e roteamento dos instrumentos
         shell: bash
         run: |
@@ -64,7 +62,7 @@ jobs:
           p=root/'index.html'
           s=p.read_text(encoding='utf-8')
           old_style_config="function configureRepositoryMidiStyle(s){if(!s)return s;"
-          new_style_config="function configureRepositoryMidiStyle(s){if(!s)return s;if(s.id==='midi_repo_mambo')s.chordFollow=true;if(/^midi_repo_new_/.test(s.id)){s.chordFollow=true;s.piano='piano';s.bass='acoustic';s.kit='kit';s.bk='midi';s.sw=.5;s.c4=[];s.c3=[];s.d4=[];s.d3=[];}"
+          new_style_config="function configureRepositoryMidiStyle(s){if(!s)return s;if(s.id==='midi_repo_mambo'||s.id==='midi_repo_extra_04')s.chordFollow=true;if(/^midi_repo_new_/.test(s.id)){s.chordFollow=true;s.piano='piano';s.bass='acoustic';s.kit='kit';s.bk='midi';s.sw=.5;s.c4=[];s.c3=[];s.d4=[];s.d3=[];}"
           if old_style_config not in s: raise SystemExit('Configuração dos estilos MIDI não encontrada.')
           s=s.replace(old_style_config,new_style_config,1)
           old_cached="if(existing&&id!=='midi_repo_forro_piseiro'&&existing.midiVersion>=5&&Array.isArray(existing.midiBars)&&existing.midiBars.some(b=>Array.isArray(b)&&b.length)){"
@@ -151,8 +149,12 @@ jobs:
           if old_cur not in s: raise SystemExit('Seleção do estilo atual não encontrada.')
           s=s.replace(old_cur,new_cur,1)
           # Descarta as cópias locais antigas dos cinco MIDI e os recarrega dos arquivos atuais.
+          choro_load_old="ensureChoroStyles();STYLES.forEach(configureRepositoryMidiStyle);"
+          choro_load_new="ensureChoroStyles();const choroStyleIndex=STYLES.findIndex(x=>x.id==='midi_repo_choro');if(choroStyleIndex>=0)STYLES.splice(choroStyleIndex,1);const pandeiroLoopStyle=STYLES.find(x=>x.id==='midi_repo_pandeiro_loop');if(pandeiroLoopStyle){pandeiroLoopStyle.g='Ritmos Brasileiros';pandeiroLoopStyle.full=pandeiroLoopStyle.g+'-'+pandeiroLoopStyle.n;}STYLES.forEach(configureRepositoryMidiStyle);"
+          if choro_load_old not in s: raise SystemExit('Inicialização automática do Choro não encontrada.')
+          s=s.replace(choro_load_old,choro_load_new,1)
           old_saved="const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern'].includes(x.id));"
-          new_saved="const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern','midi_repo_jazz_ballad_brush','midi_repo_jazz_fast_brush','midi_repo_jazz_swing_132','midi_repo_jazz_up_swing_240','midi_repo_latin_jazz_112','midi_repo_new_bossa','midi_repo_new_samba','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico'].includes(x.id));"
+          new_saved="const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern','midi_repo_choro','midi_repo_jazz_ballad_brush','midi_repo_jazz_fast_brush','midi_repo_jazz_swing_132','midi_repo_jazz_up_swing_240','midi_repo_latin_jazz_112','midi_repo_new_bossa','midi_repo_new_samba','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico'].includes(x.id));"
           if old_saved not in s: raise SystemExit('Filtro de cache MIDI não encontrado.')
           s=s.replace(old_saved,new_saved,1)
           # Usa caminhos relativos também no manifesto para a publicação em subpasta.
@@ -777,44 +779,7 @@ jobs:
             raise SystemExit('Ainda existe unificação dos canais.')
           if "g.connect(Au.pandeiro);src.start(t);return;}return;}" not in s:
             raise SystemExit('Pandeiro ainda está roteado para a bateria.')
-          # Carrega as cinco partes do Choro diretamente do ZIP enviado pelo usuário.
-          choro_helper = r"""
-          async function loadChoroZipFromRepository(){
-           const response=await fetch('./Chorinho_MIDI.zip',{cache:'no-store'});
-           if(!response.ok)throw Error('Não foi possível carregar Chorinho_MIDI.zip (HTTP '+response.status+').');
-           const bytes=new Uint8Array(await response.arrayBuffer()),view=new DataView(bytes.buffer),entries={};
-           let p=0;
-           while(p+30<=bytes.length&&view.getUint32(p,true)===0x04034b50){
-            const method=view.getUint16(p+8,true),size=view.getUint32(p+18,true),nameLen=view.getUint16(p+26,true),extraLen=view.getUint16(p+28,true);
-            const name=new TextDecoder().decode(bytes.subarray(p+30,p+30+nameLen)),start=p+30+nameLen+extraLen;
-            if(method!==0)throw Error('Compactação ZIP não suportada no arquivo '+name+'.');
-            if(start+size>bytes.length)throw Error('Arquivo MIDI truncado dentro do ZIP: '+name+'.');
-            entries[name]=bytes.slice(start,start+size).buffer;p=start+size;
-           }
-           const expected=['chorinho_percussao.mid','chorinho_surdo.mid','chorinho_pandeiro.mid','chorinho_tamborim.mid','chorinho_piano.mid'];
-           const missing=expected.filter(n=>!entries[n]);if(missing.length)throw Error('Faltam partes no ZIP: '+missing.join(', '));
-           const parts=expected.map(name=>window.LMMidiReader.parse(entries[name],name));
-           const base=parts[0];
-           if(parts.some(x=>Math.abs((x.beats||0)-2)>.001))throw Error('As partes do Choro não estão todas em 2/4.');
-           const total=Math.max(...parts.map(x=>x.bars.length)),bars=Array.from({length:total},()=>[]);
-           parts.forEach(part=>part.bars.forEach((bar,i)=>{if(bars[i])bars[i].push(...bar.map(e=>({...e})));}));
-           bars.forEach(bar=>bar.sort((a,b)=>a.beat-b.beat));
-           const data={name:'Choro',group:'Choro',bpm:base.bpm||96,beats:2,bars,sections:[],trackInfo:parts.flatMap((part,i)=>part.trackInfo.map(t=>({...t,name:expected[i].replace('.mid','')+' · '+t.name}))),version:9};
-           const style=midiStyleAdd(data,'midi_repo_choro');
-           style.g='Choro';style.n='Choro';style.full='Choro-Choro';style.bpm=data.bpm;style.midiBeats=2;style.midiBars=bars;style.midiTracks=data.trackInfo;style.midiVersion=9;style.forceMeter=[2,4];style.sw=.5;style.bk='midi';style.forroArrangement=false;
-           return {parts:expected.length,bars:bars.length,bpm:data.bpm,events:bars.reduce((n,b)=>n+b.length,0)};
-          }
-          """
-          anchor="async function midiLoadRepository(pin){"
-          if anchor not in s: raise SystemExit('Ponto de carregamento MIDI não encontrado.')
-          if 'async function loadChoroZipFromRepository' not in s:s=s.replace(anchor,choro_helper+anchor,1)
-          load_end="if(pin&&pin.isConnected)pStyle(pin);"
-          load_new="try{const choroResult=await loadChoroZipFromRepository();console.info('Choro MIDI atualizado pelo ZIP:',choroResult);}catch(choroError){console.error('Falha ao integrar Choro MIDI:',choroError);toast('Choro novo não carregou: '+(choroError.message||choroError),6500);}\nif(pin&&pin.isConnected)pStyle(pin);"
-          if load_end not in s: raise SystemExit('Final do carregamento MIDI não encontrado para integrar o Choro.')
-          s=s.replace(load_end,load_new,1)
-          s=s.replace('lm-v113','lm-v114')
-          if 'loadChoroZipFromRepository' not in s or "fetch('./Chorinho_MIDI.zip'" not in s:
-            raise SystemExit('Integração do ZIP do Choro não foi confirmada.')
+          # O Choro foi removido do catálogo; não carregar mais seu ZIP.
           if "const drumInst=inst==='pandeiroLoop'?'pandeiro':inst" not in s:
             raise SystemExit('SF2 não está roteando pandeiro para o canal de percussão.')
           p.write_text(s,encoding='utf-8')
@@ -825,7 +790,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v110','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v112','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -835,7 +800,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v111';
+          const VERSAO='lm-v112';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
