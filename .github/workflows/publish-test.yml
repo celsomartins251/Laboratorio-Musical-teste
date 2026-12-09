@@ -708,12 +708,11 @@ jobs:
           for old,new in [
             ("pandeiro:.8,ganza:.8","pandeiro:.8,tantan:.8,ganza:.8"),
             ("'surdo','surdo2','pandeiro','ganza'","'surdo','surdo2','pandeiro','tantan','ganza'"),
-            ("'tamborim','surdo','surdo2','pandeiro','ganza'","'tamborim','surdo','surdo2','pandeiro','tantan','ganza'"),
             ("'aroCaixa','triangle','click'","'aroCaixa','triangle','tantan','click'"),
             ("case'congaOpen':case'congaLow':case'conga':","case'congaOpen':case'congaLow':case'conga':case'tantan':")
           ]:
             if old not in s: raise SystemExit('Não foi possível criar o bus independente: '+old)
-            s=s.replace(old,new,1)
+            s=s.replace(old,new)
           # A opção de percussão continua distinta da opção de bateria.
           old_opt="const OPT_D=[['','Bateria (padrão do estilo)'],['kit','Bateria'],['brush','Vassourinhas'],['none','Sem bateria']];"
           new_opt="const OPT_D=[['','Bateria (padrão do estilo)'],['kit','Bateria'],['brush','Vassourinhas'],['perc','Percussão'],['none','Sem bateria']];"
