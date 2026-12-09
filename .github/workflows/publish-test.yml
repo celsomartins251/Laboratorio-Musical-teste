@@ -58,7 +58,7 @@ jobs:
           root=Path('source')
           p=root/'index.html'
           s=p.read_text(encoding='utf-8')
-          old_style_config="function configureRepositoryMidiStyle(s){if(!s)return s;if(['midi_repo_extra_28','midi_repo_extra_34','midi_repo_extra_35'].includes(s.id))s.hidden=false;"
+          old_style_config="function configureRepositoryMidiStyle(s){if(!s)return s;"
           new_style_config="function configureRepositoryMidiStyle(s){if(!s)return s;if(['midi_repo_extra_28','midi_repo_extra_34','midi_repo_extra_35'].includes(s.id))s.hidden=false;if(s.id==='midi_repo_mambo'||s.id==='midi_repo_extra_04')s.chordFollow=true;if(/^midi_repo_new_/.test(s.id)){s.chordFollow=true;s.piano='piano';s.bass='acoustic';s.kit='kit';s.bk='midi';s.sw=.5;s.c4=[];s.c3=[];s.d4=[];s.d3=[];}"
           if old_style_config not in s: raise SystemExit('Configuração dos estilos MIDI não encontrada.')
           s=s.replace(old_style_config,new_style_config,1)
