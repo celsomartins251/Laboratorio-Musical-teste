@@ -285,8 +285,8 @@ jobs:
           sfOptGroups=function(slot,cur){
             const html=sfOptGroupsBase(slot,cur);
             if(slot!=='piano'||!SF.sf)return html;
-            const presets=SF.sf.presets.filter(p=>p.bank===0&&(p.prog===21||/accordion|bandoneon|harmonica|sanfona/i.test(p.name||'')));
-            const saxes=SF.sf.presets.filter(p=>p.bank===0&&([64,65,66,67].includes(p.prog)||/soprano sax|alto sax|tenor sax|baritone sax|saxophone|saxofone/i.test(p.name||'')));
+            const presets=SF.sf.presets.filter(p=>p.bank!==128&&(p.prog===21||/accordion|accordian|bandoneon|bandon[eé]on|harmonica|concertina|squeezebox|acorde[oã]n|sanfona/i.test(p.name||'')));
+            const saxes=SF.sf.presets.filter(p=>p.bank!==128&&([64,65,66,67].includes(p.prog)||/soprano sax|alto sax|tenor sax|baritone sax|saxophone|saxofone/i.test(p.name||'')));
             const group=(arr,label,names)=>arr.length?'<optgroup label="'+label+'">'+arr.map(p=>'<option value="sf:'+p.bank+':'+p.prog+'"'+('sf:'+p.bank+':'+p.prog===cur?' selected':'')+'>'+String(p.prog).padStart(3,'0')+' · '+(names[p.prog]||p.name||'Saxofone')+'</option>').join('')+'</optgroup>':'';
             const accordion=group(presets,'SF2 · sanfona / acordeon',{21:'Sanfona / Accordion'});
             const sax=group(saxes,'SF2 · saxofones',{64:'Saxofone soprano',65:'Saxofone alto',66:'Saxofone tenor',67:'Saxofone barítono'});
@@ -735,7 +735,7 @@ jobs:
           if s.count(old_load)!=2: raise SystemExit('Carregamento padrão de bateria SF2 mudou; publicação cancelada.')
           s=s.replace(old_load,new_load)
           # Invalida o cache PWA da publicação para entregar a nova configuração.
-          s=s.replace('lm-v119','lm-v124').replace('lm-v122','lm-v124').replace('lm-v123','lm-v124').replace('lm-v110','lm-v113').replace('lm-v113','lm-v114')
+          s=s.replace('lm-v119','lm-v125').replace('lm-v122','lm-v125').replace('lm-v123','lm-v125').replace('lm-v110','lm-v113').replace('lm-v113','lm-v114')
           if "function mixerChannels(){return MCH;}" not in s or "if(sfKit&&sfDrumPlay(inst,sfKit,t,v))return;" not in s:
             raise SystemExit('Validação final da bateria/SF2 falhou.')
           if "mx-brkit" in s or "Levada brasileira original: completa apenas" in s:
