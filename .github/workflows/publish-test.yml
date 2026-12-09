@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p source/jazz-midi
+          mkdir -p source/jazz-midi source/ritmos-novos source/ritmos-referencia
           for f in \
             Jazz_Balada_Vassoura_64bpm.mid \
             Jazz_Rapido_Vassoura_180bpm.mid \
@@ -39,6 +39,18 @@ jobs:
             Latin_Jazz_112bpm.mid; do
             test -s "testrepo/jazz-midi/$f"
             cp "testrepo/jazz-midi/$f" source/jazz-midi/
+          done
+          for f in \
+            Bossa_Nova_68bpm.mid \
+            Samba_100bpm.mid \
+            Pagode_Moderno_Sem_Disfarce_86bpm.mid \
+            Pagode_Romantico_Recomecar_72bpm.mid; do
+            test -s "testrepo/$f"
+            cp "testrepo/$f" source/ritmos-novos/
+          done
+          for f in Cifras_Bossa_e_Samba.txt Guia_Pagodes_cifra_e_canais.txt; do
+            test -s "testrepo/$f"
+            cp "testrepo/$f" source/ritmos-referencia/
           done
       - name: Corrigir PWA e roteamento dos instrumentos
         shell: bash
@@ -49,6 +61,14 @@ jobs:
           root=Path('source')
           p=root/'index.html'
           s=p.read_text(encoding='utf-8')
+          old_style_config="function configureRepositoryMidiStyle(s){if(!s)return s;"
+          new_style_config="function configureRepositoryMidiStyle(s){if(!s)return s;if(/^midi_repo_new_/.test(s.id)){s.chordFollow=true;s.piano='piano';s.bass='electric';s.kit='kit';s.bk='midi';s.sw=.5;s.c4=[];s.c3=[];s.d4=[];s.d3=[];}"
+          if old_style_config not in s: raise SystemExit('Configuração dos estilos MIDI não encontrada.')
+          s=s.replace(old_style_config,new_style_config,1)
+          old_cached="if(existing&&id!=='midi_repo_forro_piseiro'&&existing.midiVersion>=5&&Array.isArray(existing.midiBars)&&existing.midiBars.some(b=>Array.isArray(b)&&b.length)){"
+          new_cached="if(existing&&id!=='midi_repo_forro_piseiro'&&existing.midiVersion>=(id.startsWith('midi_repo_new_')?12:5)&&Array.isArray(existing.midiBars)&&existing.midiBars.some(b=>Array.isArray(b)&&b.length)){"
+          if old_cached not in s: raise SystemExit('Validação de cache das levadas MIDI não encontrada.')
+          s=s.replace(old_cached,new_cached,1)
           # Playlist Alunos: cada exercício é um acorde estático. Força o acorde-base
           # em todos os compassos e ordena os exercícios sem tocar nas demais playlists.
           old_resolver="""function resolveChords(song,bi){
@@ -245,7 +265,7 @@ jobs:
           s=s.replace(old_salsa,new_salsa,1)
 
           # Disponibiliza as cinco novas levadas Jazz no seletor global de estilos.
-          jazz_entries = """['jazz-midi/Jazz_Balada_Vassoura_64bpm.mid','midi_repo_jazz_ballad_brush','Jazz','Jazz Balada · Vassourinha',64],['jazz-midi/Jazz_Rapido_Vassoura_180bpm.mid','midi_repo_jazz_fast_brush','Jazz','Jazz Rápido · Vassourinha',180],['jazz-midi/Swing_132bpm.mid','midi_repo_jazz_swing_132','Jazz','Swing · 132 BPM',132],['jazz-midi/Up_Swing_240bpm.mid','midi_repo_jazz_up_swing_240','Jazz','Up Swing · 240 BPM',240],['jazz-midi/Latin_Jazz_112bpm.mid','midi_repo_latin_jazz_112','Jazz','Jazz Latino · 112 BPM',112],"""
+          jazz_entries = """['jazz-midi/Jazz_Balada_Vassoura_64bpm.mid','midi_repo_jazz_ballad_brush','Jazz','Jazz Balada · Vassourinha',64],['jazz-midi/Jazz_Rapido_Vassoura_180bpm.mid','midi_repo_jazz_fast_brush','Jazz','Jazz Rápido · Vassourinha',180],['jazz-midi/Swing_132bpm.mid','midi_repo_jazz_swing_132','Jazz','Swing · 132 BPM',132],['jazz-midi/Up_Swing_240bpm.mid','midi_repo_jazz_up_swing_240','Jazz','Up Swing · 240 BPM',240],['jazz-midi/Latin_Jazz_112bpm.mid','midi_repo_latin_jazz_112','Jazz','Jazz Latino · 112 BPM',112],['ritmos-novos/Bossa_Nova_68bpm.mid','midi_repo_new_bossa','Ritmos Brasileiros','Bossa Nova · 68 BPM',68],['ritmos-novos/Samba_100bpm.mid','midi_repo_new_samba','Ritmos Brasileiros','Samba · 100 BPM',100],['ritmos-novos/Pagode_Moderno_Sem_Disfarce_86bpm.mid','midi_repo_new_pagode_moderno','Ritmos Brasileiros','Pagode Moderno · Sem Disfarce',86],['ritmos-novos/Pagode_Romantico_Recomecar_72bpm.mid','midi_repo_new_pagode_romantico','Ritmos Brasileiros','Pagode Romântico · Recomeçar',72],"""
           jazz_anchor = "['ritmos-midi-convertidos/ThrowbackPop.T547.mid','midi_repo_extra_38','Pop','Throwback Pop',null],];"
           if jazz_anchor not in s:
             raise SystemExit('Lista MIDI principal não encontrada para incluir as cinco levadas Jazz.')
@@ -287,12 +307,19 @@ jobs:
           mp=root/'midi-reader.js'
           m=mp.read_text(encoding='utf-8')
           m=m.replace("35:'surdo',36:'surdo',37:'tamborim'", "35:'kick',36:'kick',37:'aroCaixaBateria'").replace("75:'clave',76:'clave',77:'clave'", "75:'aroCaixaBateria',76:'aroCaixaBateria',77:'aroCaixaBateria'")
+          m=m.replace("if(/pandeiro/.test(n))return'pandeiro';if(/tamborim/.test(n))return'tamborim';",
+                      "if(/pandeiro/.test(n))return'pandeiro';if(/tamborim/.test(n))return'tamborim';if(/tantan/.test(n))return'conga';if(/repique/.test(n))return'congaOpen';")
+          m=m.replace("surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo",
+                      "surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo|tantan|repique|efeitos")
+          m=m.replace("const role=isDr?'drums':(isBass?'bass':'piano');",
+                      "const role=isDr?'drums':(isBass?'bass':(/guia|melodia/.test(nm)?'melody':'piano'));")
+          m=m.replace("if(e.tick<origin)continue;", "if(e.tick<origin||role==='melody')continue;")
           m=m.replace("const inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');",
                       "const inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');")
           m=m.replace(" bars.forEach(b=>b.sort((a,c)=>a.beat-c.beat));",
                       " bars.forEach(b=>b.sort((a,c)=>a.beat-c.beat));")
-          m=m.replace("version:6", "version:11")
-          if "version:11" not in m: raise SystemExit('Não foi possível atualizar a versão do parser MIDI.')
+          m=m.replace("version:6", "version:12")
+          if "version:12" not in m: raise SystemExit('Não foi possível atualizar a versão do parser MIDI.')
           mp.write_text(m,encoding='utf-8')
           # Adaptação harmônica do piano MIDI; o baixo preserva integralmente o arquivo original.
           latin_helper = """function adaptMidiNoteToChord(note,chord,role,st){
@@ -330,14 +357,43 @@ jobs:
             return out;
           }
           """
+          local_helper = """function adaptMidiNoteToChordLocal(note,chord,role,st,barIndex){
+            const p=parseChord(chord);if(!p||p.nc||!Number.isFinite(note))return null;
+            const bar=(st.midiBars||[])[barIndex]||[];
+            let anchor=null;
+            for(const ev of bar){if(ev.role==='bass'&&Number.isFinite(ev.note)){anchor=ev.note;break;}}
+            if(anchor==null){for(const ev of bar){if(ev.role==='piano'&&Number.isFinite(ev.note)){anchor=ev.note;break;}}}
+            if(anchor==null)return note;
+            const q=qInfo(p.q),root=role==='bass'?(p.bass!=null?p.bass:p.root):p.root;
+            const rel=mod12(note-anchor);
+            let intervals=[0,q.third,q.fifth,q.seventh,...(q.add||[])];
+            intervals=[...new Set(intervals.filter(x=>x!=null).map(mod12))];
+            if(!intervals.length)return note;
+            let chosen=intervals[0],best=99;
+            for(const iv of intervals){const d=Math.min(mod12(rel-iv),mod12(iv-rel));if(d<best){best=d;chosen=iv;}}
+            const targetPc=mod12(root+chosen);
+            if(role==='bass')return nearestPc(targetPc,note,28,55);
+            const base=note+(root-((anchor%12+12)%12));
+            let out=base,dist=Infinity;
+            for(let oct=-2;oct<=2;oct++){
+              const candidate=root+chosen+12*(Math.round((base-root-chosen)/12)+oct);
+              const d=Math.abs(candidate-base);if(d<dist){dist=d;out=candidate;}
+            }
+            return out;
+          }
+          """
           play_anchor="function playBeat(){"
           if play_anchor not in s: raise SystemExit('Função playBeat não encontrada para adaptação harmônica MIDI.')
-          s=s.replace(play_anchor,latin_helper+play_anchor,1)
+          s=s.replace(play_anchor,latin_helper+local_helper+play_anchor,1)
           midi_anchor="const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),dur=ev.role==='piano'?"
           if midi_anchor not in s: raise SystemExit('Início dos eventos MIDI não encontrado.')
-          s=s.replace(midi_anchor,"const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),eventChord=shiftChord(chordAtBeat(chs,beat),Pl.shift,fl),dur=ev.role==='piano'?",1)
+          s=s.replace(midi_anchor,"const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),eventChord=shiftChord(chordAtBeat(chs,beat),Pl.shift,fl),dur=(ev.role==='piano'||(st.chordFollow&&ev.role==='bass'))?",1)
           if "eventChord=shiftChord(chordAtBeat(chs,beat),Pl.shift,fl)" not in s: raise SystemExit('Adaptação harmônica do piano não foi inserida.')
           s=s.replace("pianoNote(ev.note,at,dur,vel,tm.piano)", "pianoNote(adaptMidiNoteToChord(ev.note,eventChord,'piano',st),at,dur,vel,tm.piano)",1)
+          const_branch="if(ev.role==='drums')drum(ev.inst,at,vel,tm.kit);else if(ev.role==='bass')bassNote(ev.note,at,dur,vel,tm.bass);else pianoNote(adaptMidiNoteToChord(ev.note,eventChord,'piano',st),at,dur,vel,tm.piano);"
+          const_branch_new="if(ev.role==='drums')drum(ev.inst,at,vel,tm.kit);else if(ev.role==='bass'){const midiNote=st.chordFollow?adaptMidiNoteToChordLocal(ev.note,eventChord,'bass',st,midiBarIndex):ev.note;if(Number.isFinite(midiNote))bassNote(midiNote,at,dur,vel,tm.bass);}else if(ev.role==='piano'){const midiNote=st.chordFollow?adaptMidiNoteToChordLocal(ev.note,eventChord,'piano',st,midiBarIndex):adaptMidiNoteToChord(ev.note,eventChord,'piano',st);if(Number.isFinite(midiNote))pianoNote(midiNote,at,dur,vel,tm.piano);}"
+          if const_branch not in s: raise SystemExit('Roteamento de eventos MIDI não encontrado para acompanhamento harmônico.')
+          s=s.replace(const_branch,const_branch_new,1)
           # Restaura o Samba original: remove o MIDI Samba1, que contém trilhas de percussão.
           s=s.replace("if(s.id==='midi_repo_samba1')s.forceMeter=[2,4];","")
           s=s.replace("['Samba1.mid','midi_repo_samba1','Ritmos Brasileiros','Samba 1',null],","")
@@ -435,19 +491,9 @@ jobs:
           new_drums="const bossaCycle=st.id==='bossa'&&nB===2,dp=bossaCycle?EX.dr:(EX?EX.dr:(nB===3?st.d3:st.d4)),kk=bossaCycle?(Pl.pos%2)*2+k:(nB===3?k:k%4);"
           if old_drums not in s: raise SystemExit('Seleção da célula de bateria não encontrada.')
           s=s.replace(old_drums,new_drums,1)
-          # Fórmula de compasso exibida: 2/4 em Samba, Bossa Nova e Baião.
-          # A propriedade displayMeter é exclusivamente notacional; não altera nB,
-          # o agendamento, as células MIDI, os instrumentos ou o andamento.
-          old_sig="const sg=b.sig||(i===0?(st.forceMeter||(['midi_repo_choro','midi_repo_pandeiro_loop'].includes(st.id)?[2,4]:song.sig)):null);"
-          new_sig="const sg=(i===0||b.sig)?(st.displayMeter||b.sig||(i===0?(st.forceMeter||(['midi_repo_choro','midi_repo_pandeiro_loop'].includes(st.id)?[2,4]:song.sig)):null)):null;"
-          if old_sig not in s: raise SystemExit('Renderização da fórmula de compasso não encontrada.')
-          s=s.replace(old_sig,new_sig,1)
-          old_meter="const bossaStyle=STYLES.find(s=>s.id==='bossa');if(bossaStyle)bossaStyle.forceMeter=[2,4];"
-          new_meter=old_meter+"\n['bossa','samba','baiao'].forEach(id=>{const st=STYLES.find(x=>x.id===id);if(st)st.displayMeter=[2,4];});"
-          if old_meter not in s: raise SystemExit('Configuração de Bossa Nova não encontrada.')
-          s=s.replace(old_meter,new_meter,1)
-          # Nova versão de cache para atualizar a partitura instalada.
-          s=s.replace('lm-v92','lm-v93')
+          # Reverte a alteração notacional v93 e preserva a forma anterior da partitura.
+          # As correções de áudio da Bossa introduzidas antes da v93 continuam intactas.
+          s=s.replace('lm-v92','lm-v94')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
@@ -456,7 +502,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v92','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v94','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -466,7 +512,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v92';
+          const VERSAO='lm-v94';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
@@ -516,6 +562,33 @@ jobs:
           for id in midi_repo_jazz_ballad_brush midi_repo_jazz_fast_brush midi_repo_jazz_swing_132 midi_repo_jazz_up_swing_240 midi_repo_latin_jazz_112; do
             grep -q "$id" index.html
           done
+          for f in \
+            Bossa_Nova_68bpm.mid \
+            Samba_100bpm.mid \
+            Pagode_Moderno_Sem_Disfarce_86bpm.mid \
+            Pagode_Romantico_Recomecar_72bpm.mid; do
+            test -s "ritmos-novos/$f"
+          done
+          test -s ritmos-referencia/Cifras_Bossa_e_Samba.txt
+          test -s ritmos-referencia/Guia_Pagodes_cifra_e_canais.txt
+          ! grep -q "displayMeter" index.html
+          for id in midi_repo_new_bossa midi_repo_new_samba midi_repo_new_pagode_moderno midi_repo_new_pagode_romantico; do grep -q "$id" index.html; done
+          grep -q "adaptMidiNoteToChordLocal" index.html
+          grep -q "chordFollow" index.html
+          node - <<'JS'
+          global.window={};
+          require('./midi-reader.js');
+          const fs=require('fs');
+          const files=['Bossa_Nova_68bpm.mid','Samba_100bpm.mid','Pagode_Moderno_Sem_Disfarce_86bpm.mid','Pagode_Romantico_Recomecar_72bpm.mid'];
+          for(const file of files){
+            const d=window.LMMidiReader.parse(fs.readFileSync('ritmos-novos/'+file),file);
+            const roles=new Set(d.bars.flatMap(b=>b.map(e=>e.role)));
+            if(!roles.has('drums')||!roles.has('bass')||!roles.has('piano'))throw new Error(file+' sem trilhas de bateria, baixo e acompanhamento.');
+            if(roles.has('melody'))throw new Error(file+' deixou a melodia-guia no acompanhamento.');
+            if(d.beats!==2)throw new Error(file+' não foi identificado em 2/4.');
+            console.log(file+': '+d.bars.length+' compassos, '+d.bpm+' BPM, '+[...roles].join('/'));
+          }
+          JS
       - name: Preparar site
         uses: actions/upload-pages-artifact@v3
         with:
