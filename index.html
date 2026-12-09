@@ -1747,11 +1747,17 @@ function playBeat(){
       evs.push({off:h[0]-k,m,len:h[1],v:.85+Pl.rnd()*.1});
     }
   }else evs=bassEvents(st.bk,{k,nB,cp,np,prev:Pl.prevBass,rnd:Pl.rnd,seg:Pl.seg,changeNext:nxt!==cur,changed,lim:chordLimitBeats(k)});
-  /* Garantia harmônica global: quando a cifra muda e o padrão não tem ataque de baixo nesse tempo,
-     acrescenta a fundamental do acorde atual. Preserva os ataques e a célula rítmica já existentes. */
-  if(!st.midi&&changed&&cp&&!cp.nc&&!evs.some(e=>Math.abs(e.off)<.03)){
+  /* Sincronização harmônica obrigatória do baixo:
+     no instante em que a cifra muda, recalcula a nota do ataque existente
+     para a fundamental do acorde atual. Se o padrão não tiver ataque nesse tempo,
+     cria um ataque de fundamental. Isso cobre padrões especiais (EX), grooves
+     comuns e arranjos personalizados sem reutilizar a nota do acorde anterior. */
+  if(!st.midi&&changed&&cp&&!cp.nc){
     const root=cp.bass!=null?cp.bass:cp.root;
-    evs.push({off:0,m:nearestPc(root,Pl.prevBass,28,43),len:Math.max(.12,Math.min(1,chordLimitBeats(k)*.92)),v:.82});
+    const note=nearestPc(root,Pl.prevBass,28,43);
+    const hitAtChange=evs.findIndex(e=>Math.abs(e.off)<.03);
+    if(hitAtChange>=0)evs[hitAtChange]={...evs[hitAtChange],m:note};
+    else evs.push({off:0,m:note,len:Math.max(.12,Math.min(1,chordLimitBeats(k)*.92)),v:.82});
   }
   for(const e of evs){const at=t+swingMap(e.off,sw)*spb;bassNote(e.m,at,e.len*spb,e.v,tm.bass);Pl.prevBass=e.m;}
   if(typeof RL!=='undefined'&&RL.soloBeat)RL.soloBeat(bi,k,t,spb,sw,nB);
