@@ -62,15 +62,15 @@ jobs:
           p=root/'index.html'
           s=p.read_text(encoding='utf-8')
           old_style_config="function configureRepositoryMidiStyle(s){if(!s)return s;"
-          new_style_config="function configureRepositoryMidiStyle(s){if(!s)return s;if(/^midi_repo_new_/.test(s.id)){s.chordFollow=true;s.piano='piano';s.bass='electric';s.kit='kit';s.bk='midi';s.sw=.5;s.c4=[];s.c3=[];s.d4=[];s.d3=[];}"
+          new_style_config="function configureRepositoryMidiStyle(s){if(!s)return s;if(/^midi_repo_new_/.test(s.id)){s.chordFollow=true;s.piano='piano';s.bass='acoustic';s.kit='kit';s.bk='midi';s.sw=.5;s.c4=[];s.c3=[];s.d4=[];s.d3=[];}"
           if old_style_config not in s: raise SystemExit('Configuração dos estilos MIDI não encontrada.')
           s=s.replace(old_style_config,new_style_config,1)
           old_cached="if(existing&&id!=='midi_repo_forro_piseiro'&&existing.midiVersion>=5&&Array.isArray(existing.midiBars)&&existing.midiBars.some(b=>Array.isArray(b)&&b.length)){"
-          new_cached="if(existing&&id!=='midi_repo_forro_piseiro'&&existing.midiVersion>=(id.startsWith('midi_repo_new_')?12:11)&&Array.isArray(existing.midiBars)&&existing.midiBars.some(b=>Array.isArray(b)&&b.length)){"
+          new_cached="if(existing&&id!=='midi_repo_forro_piseiro'&&existing.midiVersion>=(id.startsWith('midi_repo_new_')?13:11)&&Array.isArray(existing.midiBars)&&existing.midiBars.some(b=>Array.isArray(b)&&b.length)){"
           if old_cached not in s: raise SystemExit('Validação de cache das levadas MIDI não encontrada.')
           s=s.replace(old_cached,new_cached,1)
           old_midi_bar_loop="const midiBarIndex=midiPlaybackBar(st,song,bi),mb=st.midiBars[midiBarIndex]||[],ratio=nB/(st.midiBeats||4);for(const ev of mb){const beat=ev.beat*ratio;"
-          new_midi_bar_loop="const sourceBeats=st.midiBeats||4,sourceBarsPerBar=nB===4&&sourceBeats===2?2:1,midiBarIndex=(midiPlaybackBar(st,song,bi)*sourceBarsPerBar+Math.floor(k/sourceBeats))%st.midiBars.length,mb=st.midiBars[midiBarIndex]||[],ratio=sourceBarsPerBar===2?1:nB/sourceBeats;for(const ev of mb){const beat=ev.beat*ratio+(sourceBarsPerBar===2?Math.floor(k/sourceBeats)*sourceBeats:0);"
+          new_midi_bar_loop="const sourceBeats=st.midiBeats||4,sourceBarsPerBar=nB===4&&sourceBeats===2?2:1,barOffset=sourceBarsPerBar===2?Math.floor(k/sourceBeats)*sourceBeats:0,midiBarIndex=(midiPlaybackBar(st,song,bi)*sourceBarsPerBar+Math.floor(k/sourceBeats))%st.midiBars.length,mb=st.midiBars[midiBarIndex]||[],ratio=sourceBarsPerBar===2?1:nB/sourceBeats;for(const ev of mb){const beat=ev.beat*ratio+barOffset;"
           if old_midi_bar_loop not in s: raise SystemExit('Grade de compassos MIDI não encontrada para compatibilizar 2/4 com 4/4.')
           s=s.replace(old_midi_bar_loop,new_midi_bar_loop,1)
           # Playlist Alunos: cada exercício é um acorde estático. Força o acorde-base
@@ -112,7 +112,7 @@ jobs:
              "else if(!staticChordBar)pianoNote(ev.note,at,dur,vel,tm.piano);}}"),
             ("else if(ev.role==='bass')bassNote(ev.note,at,dur,vel,tm.bass);",
              "else if(ev.role==='bass')bassNote(ev.note,at,dur,vel,tm.bass);"),
-            ("if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!st.forroArrangement&&st.id!=='midi_repo_choro')",
+            ("if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!st.chordFollow&&!st.forroArrangement&&st.id!=='midi_repo_choro')",
              "if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!staticChordBar&&!st.forroArrangement&&st.id!=='midi_repo_choro')")
           ]
           for old,new in static_patch:
@@ -145,7 +145,7 @@ jobs:
           s=s.replace(old_cur,new_cur,1)
           # Descarta as cópias locais antigas dos cinco MIDI e os recarrega dos arquivos atuais.
           old_saved="const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern'].includes(x.id));"
-          new_saved="const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern','midi_repo_jazz_ballad_brush','midi_repo_jazz_fast_brush','midi_repo_jazz_swing_132','midi_repo_jazz_up_swing_240','midi_repo_latin_jazz_112'].includes(x.id));"
+          new_saved="const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern','midi_repo_jazz_ballad_brush','midi_repo_jazz_fast_brush','midi_repo_jazz_swing_132','midi_repo_jazz_up_swing_240','midi_repo_latin_jazz_112','midi_repo_new_bossa','midi_repo_new_samba','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico'].includes(x.id));"
           if old_saved not in s: raise SystemExit('Filtro de cache MIDI não encontrado.')
           s=s.replace(old_saved,new_saved,1)
           # Usa caminhos relativos também no manifesto para a publicação em subpasta.
@@ -203,6 +203,8 @@ jobs:
               auInit();
               await Au.ctx.resume();
               if(Au.sampleLoadPromise)await Au.sampleLoadPromise;
+              const selectedMidiStyle=styleById(P.song.style);
+              if(selectedMidiStyle.chordFollow)await preloadMidiStylePrograms(selectedMidiStyle);
               if(!startPlayback(P.song,P.startBar))return;
               $('#b-play').innerHTML=ic('pause');$('#live-pause').innerHTML=ic('pause');P.raf=requestAnimationFrame(uiLoop);
               closePanel();$('#v-player').classList.remove('controls-visible');$('#v-player').classList.add('playing');document.body.classList.add('pl-on');$('#fab').innerHTML=ic('pause');
@@ -314,15 +316,18 @@ jobs:
                       "if(/pandeiro/.test(n))return'pandeiro';if(/tamborim/.test(n))return'tamborim';if(/tantan/.test(n))return'conga';if(/repique/.test(n))return'congaOpen';")
           m=m.replace("surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo",
                       "surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo|tantan|repique|efeitos")
-          m=m.replace("const role=isDr?'drums':(isBass?'bass':'piano');",
+          m=m.replace("const role=isDr?'drums':(isBass?'bass':'harmony');",
                       "const role=isDr?'drums':(isBass?'bass':(/guia|melodia/.test(nm)?'melody':'piano'));")
-          m=m.replace("if(e.tick<origin||role==='melody')continue;", "if(e.tick<origin)continue;")
           m=m.replace("const inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');",
-                      "const inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');")
-          m=m.replace(" bars.forEach(b=>b.sort((a,c)=>a.beat-c.beat));",
-                      " bars.forEach(b=>b.sort((a,c)=>a.beat-c.beat));")
-          m=m.replace("version:6", "version:12")
-          if "version:12" not in m: raise SystemExit('Não foi possível atualizar a versão do parser MIDI.')
+                      "let inst=namedInst||drumMap[e.note]||(e.note<35?'conga':'shaker');if(/tantan/.test(nm))inst=({62:'conga',64:'congaLow',77:'congaOpen'})[e.note]||'conga';if(/repique/.test(nm))inst=({60:'conga',63:'congaOpen'})[e.note]||'congaOpen';")
+          m=m.replace("bars[bi].push({role,inst,beat,len,velocity:e.velocity/127,note:e.note,channel:e.channel,program:e.program,track:e.track});",
+                      "bars[bi].push({role,inst,beat,len,velocity:e.velocity/127,note:e.note,channel:e.channel,program:e.program,track:e.track,sourceTick:rel,trackName:tr.name});")
+          m=m.replace("bars[bi].push({role,beat,len,velocity:e.velocity/127,note:e.note,channel:e.channel,program:e.program,track:e.track});",
+                      "bars[bi].push({role,beat,len,velocity:e.velocity/127,note:e.note,channel:e.channel,program:e.program,track:e.track,sourceTick:rel,trackName:tr.name});")
+          m=m.replace("version:6", "version:13")
+          if "version:13" not in m: raise SystemExit('Não foi possível atualizar a versão do parser MIDI.')
+          if "sourceTick:rel,trackName:tr.name" not in m or "role=isDr?'drums':(isBass?'bass':'harmony')" not in m:
+            raise SystemExit('O parser não preservou as pistas e a posição original dos eventos MIDI.')
           mp.write_text(m,encoding='utf-8')
           # Adaptação harmônica do piano MIDI; o baixo preserva integralmente o arquivo original.
           latin_helper = """function adaptMidiNoteToChord(note,chord,role,st){
@@ -360,41 +365,55 @@ jobs:
             return out;
           }
           """
-          local_helper = """function adaptMidiNoteToChordLocal(note,chord,role,st,barIndex){
-            const p=parseChord(chord);if(!p||p.nc||!Number.isFinite(note))return null;
-            const bar=(st.midiBars||[])[barIndex]||[];
-            let anchor=null;
-            for(const ev of bar){if(ev.role==='bass'&&Number.isFinite(ev.note)){anchor=ev.note;break;}}
-            if(anchor==null){for(const ev of bar){if(ev.role==='piano'&&Number.isFinite(ev.note)){anchor=ev.note;break;}}}
-            if(anchor==null)return note;
-            const q=qInfo(p.q),root=role==='bass'?(p.bass!=null?p.bass:p.root):p.root;
-            const rel=mod12(note-anchor);
-            let intervals=[0,q.third,q.fifth,q.seventh,...(q.add||[])];
-            intervals=[...new Set(intervals.filter(x=>x!=null).map(mod12))];
-            if(!intervals.length)return note;
-            let chosen=intervals[0],best=99;
+          local_helper = """function adaptMidiNoteToChordLocal(ev,chord,st,mb,chs,ratio,barOffset,eventBeat){
+            const p=parseChord(chord);if(!p||p.nc||!Number.isFinite(ev.note))return ev.note;
+            const trackEvents=(mb||[]).filter(x=>x.role===ev.role&&x.track===ev.track&&Number.isFinite(x.note));
+            if(!trackEvents.length)return ev.note;
+            let segmentStart=0;
+            for(const x of (chs||[])){if((Number(x.b)||0)<=eventBeat+1e-6)segmentStart=Number(x.b)||0;}
+            const segment=trackEvents.filter(x=>x.beat*ratio+barOffset>=segmentStart-1e-6).sort((a,b)=>a.beat-b.beat||(a.sourceTick||0)-(b.sourceTick||0));
+            if(!segment.length)return ev.note;
+            const firstTick=segment[0].sourceTick??segment[0].beat;
+            const firstCluster=segment.filter(x=>(x.sourceTick??x.beat)===firstTick);
+            const anchor=Math.min(...firstCluster.map(x=>x.note));
+            const q=qInfo(p.q),root=ev.role==='bass'?(p.bass!=null?p.bass:p.root):p.root;
+            const intervals=[...new Set([0,q.third,q.fifth,q.seventh,...(q.add||[])].filter(x=>x!=null).map(mod12))];
+            if(!intervals.length)return ev.note;
+            const rel=mod12(ev.note-anchor);let chosen=intervals[0],best=99;
             for(const iv of intervals){const d=Math.min(mod12(rel-iv),mod12(iv-rel));if(d<best){best=d;chosen=iv;}}
-            const targetPc=mod12(root+chosen);
-            if(role==='bass')return nearestPc(targetPc,note,28,55);
-            const base=note+(root-((anchor%12+12)%12));
+            const base=ev.note+root-mod12(anchor),targetPc=mod12(root+chosen);
             let out=base,dist=Infinity;
-            for(let oct=-2;oct<=2;oct++){
-              const candidate=root+chosen+12*(Math.round((base-root-chosen)/12)+oct);
-              const d=Math.abs(candidate-base);if(d<dist){dist=d;out=candidate;}
-            }
+            for(let oct=-2;oct<=2;oct++){const candidate=targetPc+12*(Math.round((base-targetPc)/12)+oct),d=Math.abs(candidate-base);if(d<dist){dist=d;out=candidate;}}
             return out;
+          }
+          function midiProgramPresetKey(program){
+            if(!Number.isFinite(program))return null;
+            const direct='sf:0:'+program;if(sfHas(direct))return direct;
+            const alternate=({25:26})[program],key=alternate==null?null:'sf:0:'+alternate;
+            return key&&sfHas(key)?key:null;
+          }
+          function midiProgramTimbre(ev,st){
+            const key=midiProgramPresetKey(ev.program);if(key)return key;
+            const fallback=({0:'piano',4:'epiano',24:'guitar',25:'guitar',32:'acoustic',33:'electric',48:'pad',65:'accordion',66:'accordion',105:'guitar'})[ev.program];
+            return fallback||(ev.role==='bass'?st.bass:st.piano);
+          }
+          async function preloadMidiStylePrograms(st){
+            if(!st||!st.chordFollow||!SF.sf)return;
+            const wanted=new Map();
+            for(const bar of (st.midiBars||[]))for(const ev of bar){if(ev.role==='drums')continue;const key=midiProgramPresetKey(ev.program);if(key)wanted.set(key,ev.role==='bass'?'bass':'piano');}
+            for(const [key,slot] of wanted)await sfPreload(key,slot);
           }
           """
           play_anchor="function playBeat(){"
           if play_anchor not in s: raise SystemExit('Função playBeat não encontrada para adaptação harmônica MIDI.')
           s=s.replace(play_anchor,latin_helper+local_helper+play_anchor,1)
-          midi_anchor="const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),dur=ev.role==='piano'?"
+          midi_anchor="const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),dur=ev.role==='piano'?Math.min(rawDur,chordLimitBeats(beat)*.90*spb):rawDur,vel=ev.velocity||.65;"
           if midi_anchor not in s: raise SystemExit('Início dos eventos MIDI não encontrado.')
-          s=s.replace(midi_anchor,"const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),eventChord=shiftChord(chordAtBeat(chs,beat),Pl.shift,fl),dur=(ev.role==='piano'||(st.chordFollow&&ev.role==='bass'))?",1)
+          s=s.replace(midi_anchor,"const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),dur=rawDur,vel=Number.isFinite(ev.velocity)?ev.velocity:.65,eventChord=shiftChord(chordAtBeat(chs,beat),Pl.shift,fl);",1)
           if "eventChord=shiftChord(chordAtBeat(chs,beat),Pl.shift,fl)" not in s: raise SystemExit('Adaptação harmônica do piano não foi inserida.')
           s=s.replace("pianoNote(ev.note,at,dur,vel,tm.piano)", "pianoNote(adaptMidiNoteToChord(ev.note,eventChord,'piano',st),at,dur,vel,tm.piano)",1)
           const_branch="if(ev.role==='drums')drum(ev.inst,at,vel,tm.kit);else if(ev.role==='bass')bassNote(ev.note,at,dur,vel,tm.bass);else if(!staticChordBar)pianoNote(adaptMidiNoteToChord(ev.note,eventChord,'piano',st),at,dur,vel,tm.piano);"
-          const_branch_new="if(ev.role==='drums')drum(ev.inst,at,vel,tm.kit);else if(ev.role==='bass'){const midiNote=st.chordFollow?adaptMidiNoteToChordLocal(ev.note,eventChord,'bass',st,midiBarIndex):ev.note;if(Number.isFinite(midiNote))bassNote(midiNote,at,dur,vel,tm.bass);}else if(ev.role==='melody'&&st.chordFollow){}else if(!staticChordBar){const midiNote=st.chordFollow?adaptMidiNoteToChordLocal(ev.note,eventChord,'piano',st,midiBarIndex):adaptMidiNoteToChord(ev.note,eventChord,'piano',st);if(Number.isFinite(midiNote))pianoNote(midiNote,at,dur,vel,tm.piano);}"
+          const_branch_new="if(ev.role==='drums')drum(ev.inst,at,vel,tm.kit);else if(ev.role==='bass'){const midiNote=st.chordFollow?adaptMidiNoteToChordLocal(ev,eventChord,st,mb,chs,ratio,barOffset,beat):ev.note;const timbre=st.chordFollow?midiProgramTimbre(ev,st):tm.bass;if(Number.isFinite(midiNote))bassNote(midiNote,at,dur,vel,timbre);}else if(!staticChordBar){const midiNote=st.chordFollow?adaptMidiNoteToChordLocal(ev,eventChord,st,mb,chs,ratio,barOffset,beat):adaptMidiNoteToChord(ev.note,eventChord,'piano',st);const timbre=st.chordFollow?midiProgramTimbre(ev,st):tm.piano;if(Number.isFinite(midiNote))pianoNote(midiNote,at,dur,vel,timbre);}"
           if const_branch not in s: raise SystemExit('Roteamento de eventos MIDI não encontrado para acompanhamento harmônico.')
           s=s.replace(const_branch,const_branch_new,1)
           # Restaura o Samba original: remove o MIDI Samba1, que contém trilhas de percussão.
@@ -496,7 +515,7 @@ jobs:
           s=s.replace(old_drums,new_drums,1)
           # Reverte a alteração notacional v93 e preserva a forma anterior da partitura.
           # As correções de áudio da Bossa introduzidas antes da v93 continuam intactas.
-          s=s.replace('lm-v92','lm-v94')
+          s=s.replace('lm-v92','lm-v95')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
@@ -505,7 +524,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v94','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v95','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -515,7 +534,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v94';
+          const VERSAO='lm-v95';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
@@ -577,6 +596,9 @@ jobs:
           ! grep -q "displayMeter" index.html
           for id in midi_repo_new_bossa midi_repo_new_samba midi_repo_new_pagode_moderno midi_repo_new_pagode_romantico; do grep -q "$id" index.html; done
           grep -q "adaptMidiNoteToChordLocal" index.html
+          grep -q "midiProgramTimbre" index.html
+          grep -q "preloadMidiStylePrograms" index.html
+          grep -q "dur=rawDur" index.html
           grep -q "chordFollow" index.html
           node - <<'JS'
           global.window={};
@@ -586,10 +608,17 @@ jobs:
           for(const file of files){
             const d=window.LMMidiReader.parse(fs.readFileSync('ritmos-novos/'+file),file);
             const roles=new Set(d.bars.flatMap(b=>b.map(e=>e.role)));
-            if(!roles.has('drums')||!roles.has('bass')||!roles.has('piano'))throw new Error(file+' sem trilhas de bateria, baixo e acompanhamento.');
-            if(file.startsWith('Pagode_')&&!roles.has('melody'))throw new Error(file+' não identificou a pista de melodia-guia para exclusão na reprodução.');
+            if(!roles.has('drums')||!roles.has('bass')||!roles.has('harmony'))throw new Error(file+' sem bateria, baixo e instrumentos harmônicos preservados.');
+            if([...roles].some(x=>!['drums','bass','harmony'].includes(x)))throw new Error(file+' contém classificação de pista inesperada: '+[...roles]);
+            const events=d.bars.flat();
+            if(events.some(e=>!Number.isInteger(e.sourceTick)||!e.trackName))throw new Error(file+' perdeu posição original ou identificação de pista.');
+            if(events.some(e=>e.role!=='drums'&&!Number.isInteger(e.program)))throw new Error(file+' perdeu o programa GM de um instrumento melódico.');
             if(d.beats!==2)throw new Error(file+' não foi identificado em 2/4.');
-            console.log(file+': '+d.bars.length+' compassos, '+d.bpm+' BPM, '+[...roles].join('/'));
+            const expected=file.startsWith('Bossa')||file.startsWith('Samba')?['Baixo','Piano','Bateria']:['Surdo','Tantan','Pandeiro','Tamborim','Repique de mao','Reco / Shaker','Bateria','Efeitos','Baixo','Cavaquinho','Violao','Teclado','Cordas','Guia (melodia)'];
+            const trackNames=new Set(d.trackInfo.map(t=>t.name.toLowerCase()));
+            for(const name of expected)if(!trackNames.has(name.toLowerCase()))throw new Error(file+' perdeu a pista '+name+'.');
+            if(file.startsWith('Pagode_Moderno')&&!trackNames.has('banjo'))throw new Error(file+' perdeu a pista Banjo.');
+            console.log(file+': '+d.bars.length+' compassos, '+d.bpm+' BPM, '+d.tracks+' pistas, '+[...roles].join('/'));
           }
           JS
       - name: Preparar site
