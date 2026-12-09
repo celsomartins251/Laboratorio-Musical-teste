@@ -678,6 +678,10 @@ jobs:
             raise SystemExit('Ainda existe uma camada independente de percussão.')
           # Restaura a separação real entre bateria e percussões no mixer.
           # A bateria fica no canal drums; cada instrumento de percussão usa seu próprio bus.
+          old_mch="const MCH=[['piano','PIANO','#d6b06a'],['bass','BAIXO','#c98a5a'],['drums','BATERIA','#9fb7a5'],['click','CLIQUE','#9aa7c7'],['reverb','REVERB','#b79ad0']];"
+          new_mch="const MCH=[['piano','PIANO','#d6b06a'],['bass','BAIXO','#c98a5a'],['drums','BATERIA','#9fb7a5'],['bongo','BONGÔ','#c99b68'],['conga','CONGA','#d28a62'],['tamborim','TAMBORIM','#d6b06a'],['surdo','SURDO','#a9825b'],['shaker','OVINHO','#b8a16e'],['agogo','AGOGÔ','#a9b28a'],['click','CLIQUE','#9aa7c7'],['reverb','REVERB','#b79ad0']];"
+          if s.count(old_mch)!=1: raise SystemExit('Lista principal de canais do mixer não encontrada.')
+          s=s.replace(old_mch,new_mch,1)
           old_mix="function mixerChannels(){return MCH;}"
           new_mix="""function mixerChannels(){
             const st=P.song&&styleById(P.song.style),found=new Set();
