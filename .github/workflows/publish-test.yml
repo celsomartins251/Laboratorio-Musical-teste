@@ -671,11 +671,60 @@ jobs:
           if s.count(old_load)!=2: raise SystemExit('Carregamento padrão de bateria SF2 mudou; publicação cancelada.')
           s=s.replace(old_load,new_load)
           # Invalida o cache PWA da publicação para entregar a nova configuração.
-          s=s.replace('lm-v110','lm-v112')
+          s=s.replace('lm-v110','lm-v113')
           if "function mixerChannels(){return MCH;}" not in s or "if(sfKit&&sfDrumPlay(inst,sfKit,t,v))return;" not in s:
             raise SystemExit('Validação final da bateria/SF2 falhou.')
           if "mx-brkit" in s or "Levada brasileira original: completa apenas" in s:
             raise SystemExit('Ainda existe uma camada independente de percussão.')
+          # Restaura a separação real entre bateria e percussões no mixer.
+          # A bateria fica no canal drums; cada instrumento de percussão usa seu próprio bus.
+          old_mix="function mixerChannels(){return MCH;}"
+          new_mix="""function mixerChannels(){
+            const st=P.song&&styleById(P.song.style),found=new Set();
+            if(st&&st.midiBars)st.midiBars.forEach(bar=>bar.forEach(ev=>{if(ev.role==='drums'&&ev.inst)found.add(ev.inst==='pandeiroLoop'?'pandeiro':ev.inst);}));
+            const defs={pandeiro:['pandeiro','PANDEIRO','#c49a68'],tantan:['tantan','TANTAN','#b98a60'],ganza:['ganza','GANZÁ','#b8a16e'],surdo2:['surdo2','SURDO 2','#98734f'],zabumbaGrave:['zabumbaGrave','ZABUMBA GRAVE','#98734f'],zabumbaAguda:['zabumbaAguda','ZABUMBA AGUDA','#c49a68'],zabumbaVareta:['zabumbaVareta','ZABUMBA VARETA','#b8a16e'],aroCaixa:['aroCaixa','ARO DE CAIXA','#9fb7a5'],triangle:['triangle','TRIÂNGULO','#d6b06a']};
+            const present=[];for(const k of Object.keys(defs))if(found.has(k)){const d=defs[k];present.push(d);}
+            return MCH.concat(present);
+          }"""
+          if s.count(old_mix)!=1: raise SystemExit('Mixer unificado não encontrado para restaurar canais independentes.')
+          s=s.replace(old_mix,new_mix,1)
+          old_bus="function drumBus(inst){return'drums';}"
+          new_bus="function drumBus(inst){if(inst==='bongoHigh'||inst==='bongoLow')return'bongo';if(inst==='conga'||inst==='congaOpen'||inst==='congaLow')return'conga';if(inst==='pandeiroLoop'||inst==='pandeiro')return'pandeiro';if(inst==='tantan')return'tantan';if(inst==='zabumbaGrave')return'zabumbaGrave';if(inst==='zabumbaAguda')return'zabumbaAguda';if(inst==='zabumbaVareta')return'zabumbaVareta';if(inst==='aroCaixa'||inst==='aroCaixaBateria')return'aroCaixa';if(inst==='triangle'||inst==='triangleMute'||inst==='triangleOpen2')return'triangle';if(inst==='tamborim')return'tamborim';if(inst==='surdo')return'surdo';if(inst==='surdo2')return'surdo2';if(inst==='ganza')return'ganza';if(inst==='shaker')return'shaker';if(inst==='agogoHigh'||inst==='agogoLow')return'agogo';return'drums';}"
+          if s.count(old_bus)!=1: raise SystemExit('Roteamento único para bateria não encontrado.')
+          s=s.replace(old_bus,new_bus,1)
+          old_sf="const ns=SF_DRUM[inst];if(!ns)return false;"
+          new_sf="const drumInst=inst==='pandeiroLoop'?'pandeiro':inst,ns=SF_DRUM[drumInst];if(!ns)return false;"
+          if s.count(old_sf)!=1: raise SystemExit('Lookup SF2 de bateria não encontrado.')
+          s=s.replace(old_sf,new_sf,1)
+          old_sf_bus="const vv=Math.min(1,.35+.65*v),bus=drumBus(inst);"
+          new_sf_bus="const vv=Math.min(1,.35+.65*v),bus=drumBus(drumInst);"
+          if s.count(old_sf_bus)!=1: raise SystemExit('Bus do SF2 não encontrado.')
+          s=s.replace(old_sf_bus,new_sf_bus,1)
+          old_pand="g.connect(Au.drums);src.start(t);return;}return;}"
+          new_pand="g.connect(Au.pandeiro);src.start(t);return;}return;}"
+          if s.count(old_pand)!=1: raise SystemExit('Saída do loop de pandeiro não encontrada.')
+          s=s.replace(old_pand,new_pand,1)
+          # Tantan também recebe canal próprio, sem ser somado à bateria.
+          for old,new in [
+            ("pandeiro:.8,ganza:.8","pandeiro:.8,tantan:.8,ganza:.8"),
+            ("'surdo','surdo2','pandeiro','ganza'","'surdo','surdo2','pandeiro','tantan','ganza'"),
+            ("'tamborim','surdo','surdo2','pandeiro','ganza'","'tamborim','surdo','surdo2','pandeiro','tantan','ganza'"),
+            ("'aroCaixa','triangle','click'","'aroCaixa','triangle','tantan','click'"),
+            ("case'congaOpen':case'congaLow':case'conga':","case'congaOpen':case'congaLow':case'conga':case'tantan':")
+          ]:
+            if old not in s: raise SystemExit('Não foi possível criar o bus independente: '+old)
+            s=s.replace(old,new,1)
+          # A opção de percussão continua distinta da opção de bateria.
+          old_opt="const OPT_D=[['','Bateria (padrão do estilo)'],['kit','Bateria'],['brush','Vassourinhas'],['none','Sem bateria']];"
+          new_opt="const OPT_D=[['','Bateria (padrão do estilo)'],['kit','Bateria'],['brush','Vassourinhas'],['perc','Percussão'],['none','Sem bateria']];"
+          if old_opt not in s: raise SystemExit('Seletor de bateria/percussão não encontrado.')
+          s=s.replace(old_opt,new_opt,1)
+          if "function mixerChannels(){return MCH;}" in s or "function drumBus(inst){return'drums';}" in s:
+            raise SystemExit('Ainda existe unificação dos canais.')
+          if "g.connect(Au.pandeiro);src.start(t);return;}return;}" not in s:
+            raise SystemExit('Pandeiro ainda está roteado para a bateria.')
+          if "const drumInst=inst==='pandeiroLoop'?'pandeiro':inst" not in s:
+            raise SystemExit('SF2 não está roteando pandeiro para o canal de percussão.')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
@@ -763,8 +812,12 @@ jobs:
           grep -q "dur=rawDur" index.html
           grep -q "chordFollow" index.html
           ! grep -q "mx-brkit" index.html
-          grep -q "function mixerChannels(){return MCH;}" index.html
+          grep -q "function mixerChannels(){" index.html
+          ! grep -q "function mixerChannels(){return MCH;}" index.html
+          grep -q "function drumBus(inst){if(inst==='bongoHigh'" index.html
           grep -q "if(sfKit&&sfDrumPlay(inst,sfKit,t,v))return;" index.html
+          grep -q "g.connect(Au.pandeiro);src.start(t);return;}" index.html
+          grep -q "tantan:.8" index.html
           ! grep -q "Levada brasileira original: completa apenas" index.html
           grep -q "BRAZIL_KITS" index.html
           grep -q "tantan" midi-reader.js
