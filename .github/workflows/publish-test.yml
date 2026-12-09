@@ -626,8 +626,8 @@ jobs:
             if old not in s: raise SystemExit('Integração do kit brasileiro falhou no trecho: '+old[:85])
             s=s.replace(old,new,1)
           # Aguarda a biblioteca MIDI para que o kit já esteja disponível no primeiro toque.
-          old_ready="const selectedMidiStyle=styleById(P.song.style);\n              if(selectedMidiStyle.chordFollow)"
-          new_ready="const selectedMidiStyle=styleById(P.song.style);\n              if(brazilKitKey(selectedMidiStyle)&&typeof midiLoadRepository==='function')await midiLoadRepository();\n              if(selectedMidiStyle.chordFollow)"
+          old_ready="if(selectedMidiStyle.chordFollow)await preloadMidiStylePrograms(selectedMidiStyle);"
+          new_ready="if(brazilKitKey(selectedMidiStyle)&&typeof midiLoadRepository==='function')await midiLoadRepository();if(selectedMidiStyle.chordFollow)await preloadMidiStylePrograms(selectedMidiStyle);"
           if old_ready not in s: raise SystemExit('Ponto de preparação do player não encontrado para o kit brasileiro.')
           s=s.replace(old_ready,new_ready,1)
           p.write_text(s,encoding='utf-8')
