@@ -1652,7 +1652,7 @@ function playBeat(){
   const dp=EX?EX.dr:(nB===3?st.d3:st.d4),kk=nB===3?k:k%4;
   for(const [inst,off,v] of dp){if(Math.floor(off)!==kk)continue;const at=t+swingMap(off-kk,sw)*spb;let velocity=v;if(inst==='snare'&&Math.abs((off-kk)-.25)<.001&&kk===nB-1){if((Pl.pos+1)%4===0)velocity=.12;else if((Pl.pos+1)%2===0)velocity=.07;}drum(inst,at,velocity*(.9+Pl.rnd()*.2),tm.kit);}
   /* Levada brasileira original: usada como kit padrão apenas quando o arranjo não traz suas próprias pistas de percussão. */
-  const brazilKey=S.brazilKit?brazilKitKey(st):null,kitData=brazilKey&&(BRAZIL_KITS[brazilKey]||(brazilKey==='pagode_romantico'||brazilKey==='pagode_moderno'?BRAZIL_KITS.pagode_moderno:null));
+  const brazilKey=S.brazilKit?brazilKitKey(st):null,kitCandidate=brazilKey&&BRAZIL_KITS[brazilKey],kitData=kitCandidate&&kitCandidate.bars.some(bar=>bar.length)?kitCandidate:BRAZIL_KITS.pagode_moderno;
   if(kitData&&kitData.bars&&kitData.bars.length&&!styleHasNativePercussion(st)){
     const kitBar=kitData.bars[Pl.pos%kitData.bars.length]||[],kitRatio=nB/(kitData.beats||4);
     for(const ev of kitBar){const beat=ev.beat*kitRatio;if(Math.floor(beat)!==k)continue;drum(ev.inst,t+(beat-k)*spb,ev.velocity||.65,tm.kit);}
