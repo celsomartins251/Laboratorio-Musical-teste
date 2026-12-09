@@ -630,6 +630,52 @@ jobs:
           new_ready="if(brazilKitKey(selectedMidiStyle)&&typeof midiLoadRepository==='function')await midiLoadRepository();if(selectedMidiStyle.chordFollow)await preloadMidiStylePrograms(selectedMidiStyle);"
           if old_ready not in s: raise SystemExit('Ponto de preparação do player não encontrado para o kit brasileiro.')
           s=s.replace(old_ready,new_ready,1)
+          # Unifica a seção rítmica no canal BATERIA e prioriza a percussão do SF2.
+          import re
+          percussion_replacements=[
+            ("const OPT_D=[['','Bateria (padrão do estilo)'],['kit','Bateria'],['brush','Vassourinhas'],['perc','Percussão'],['none','Sem bateria']];",
+             "const OPT_D=[['','Bateria (padrão do estilo)'],['kit','Bateria'],['brush','Vassourinhas'],['none','Sem bateria']];"),
+            ("const MCH=[['piano','PIANO','#d6b06a'],['bass','BAIXO','#c98a5a'],['drums','BATERIA','#9fb7a5'],['bongo','BONGÔ','#c99b68'],['conga','CONGA','#d28a62'],['tamborim','TAMBORIM','#d6b06a'],['surdo','SURDO','#a9825b'],['shaker','OVINHO','#b8a16e'],['agogo','AGOGÔ','#a9b28a'],['click','CLIQUE','#9aa7c7'],['reverb','REVERB','#b79ad0']];",
+             "const MCH=[['piano','PIANO','#d6b06a'],['bass','BAIXO','#c98a5a'],['drums','BATERIA','#9fb7a5'],['click','CLIQUE','#9aa7c7'],['reverb','REVERB','#b79ad0']];"),
+            ("const SF_DRUM={kick:[36,35],surdo:[41],tantan:[62,64,77],pandeiro:[54,61],tamborim:[76],snare:[38,40],rim:[37,38],hh:[42],hhp:[44],ride:[51,59],shaker:[70,82],bongoHigh:[60],bongoLow:[61],conga:[62],congaOpen:[63],congaLow:[64],agogoHigh:[67],agogoLow:[68],clave:[75],cowbell:[56]};",
+             "const SF_DRUM={kick:[36,35],surdo:[41],tantan:[64,62],pandeiro:[54],tamborim:[76],snare:[38,40],rim:[37,38],hh:[42],hhp:[44],ride:[51,59],shaker:[82,70],bongoHigh:[60],bongoLow:[61],conga:[62],congaOpen:[63],congaLow:[64],agogoHigh:[67],agogoLow:[68],clave:[75],cowbell:[56],triangle:[81],triangleMute:[80],triangleOpen2:[81],aroCaixa:[37],zabumbaGrave:[36],zabumbaAguda:[38,40],zabumbaVareta:[37]};"),
+            ("const SF_DNOTES=[35,36,37,38,40,41,42,44,46,51,54,56,59,60,61,62,63,64,65,66,67,68,70,75,76,77,80,81,82];",
+             "const SF_DNOTES=[35,36,37,38,40,41,42,44,46,51,54,56,59,60,61,62,63,64,65,66,67,68,70,75,76,77,80,81,82];"),
+            ("if(kit==='perc'){if(inst==='ride'||inst==='hh')inst='shaker';else if(['snare','hhp'].includes(inst))return;}",
+             "if(kit==='perc')kit='kit';\n  const sfKit=typeof kit==='string'&&kit.startsWith('sf:')?kit:((kit==='kit'||!kit)&&SF.sf?sfDefaultKeys().kit:null);\n  if(sfKit&&sfDrumPlay(inst,sfKit,t,v))return;"),
+            ("/* Bumbo usa o timbre real do SoundFont SF2; se ainda não estiver pronto, não substitui por bumbo eletrônico. */if(typeof kit==='string'&&kit.startsWith('sf:')){if(sfDrumPlay(inst,kit,t,v))return;kit='kit';}",
+             "if(typeof kit==='string'&&kit.startsWith('sf:'))kit='kit';"),
+            ("g.connect(Au.pandeiro);src.start(t);return;}return;}",
+             "g.connect(Au.drums);src.start(t);return;}return;}"),
+            ("if(ev.role==='drums'){if(brazilKitKey(st)&&!S.brazilKit&&['surdo','tantan','tamborim','pandeiro'].includes(ev.inst))continue;drum(ev.inst,at,vel,tm.kit);}",
+             "if(ev.role==='drums')drum(ev.inst,at,vel,tm.kit);"),
+            ("inst:0,brazilKit:true,mix:","inst:0,mix:"),
+            ("const brkit=$('#mx-brkit',pin);if(brkit)brkit.onchange=e=>{S.brazilKit=e.target.checked;applyMix();saveSoon();pMix(pin);};",""),
+            ("'<div class=\"mxs\">Kit brasileiro</div>'+(brazilKitKey(P.song&&styleById(P.song.style))?'<div class=\"sub\" style=\"justify-content:space-between\"><span>Levada automática · Samba / Pagode / Bossa Nova</span><label class=\"sw\"><input type=\"checkbox\" id=\"mx-brkit\"'+(S.brazilKit?' checked':'')+'><i></i><b></b></label></div>':'<div class=\"lab\">Disponível automaticamente nas músicas de Samba, Pagode e Bossa Nova.</div>')+'<div class=\"mxs\">Timbres</div>'+",
+             "'<div class=\"mxs\">Timbres</div>'+")
+          ]
+          for old,new in percussion_replacements:
+            if old not in s: raise SystemExit('Ajuste de bateria/SF2 não encontrou: '+old[:85])
+            s=s.replace(old,new,1)
+          s,n=re.subn(r"function mixerChannels\(\)\{[\s\S]*?\n\}\nconst fdb=", "function mixerChannels(){return MCH;}\nconst fdb=", s, count=1)
+          if n!=1: raise SystemExit('Não foi possível unificar os canais do mixer.')
+          start=s.find("  /* Levada brasileira original: completa apenas os instrumentos que não existem nas pistas da música. */")
+          if start<0: raise SystemExit('Camada automática de percussão não encontrada.')
+          end=s.find("  if(st.midi&&st.midiBars&&st.midiBars.length){",start)
+          if end<0: raise SystemExit('Final da camada automática de percussão não encontrado.')
+          s=s[:start]+s[end:]
+          s,n=re.subn(r"function drumBus\(inst\)\{[^\n]*\}\nfunction sfDrumPlay", "function drumBus(inst){return'drums';}\nfunction sfDrumPlay", s, count=1)
+          if n!=1: raise SystemExit('Não foi possível encaminhar todos os instrumentos ao canal BATERIA.')
+          old_load="for(const [slot,k] of [['piano',S.tim.piano],['bass',S.tim.bass],['drums',S.tim.kit]])if(sfHas(k))await sfSlotLoad(slot,k,false);"
+          new_load="for(const [slot,k] of [['piano',S.tim.piano],['bass',S.tim.bass]])if(sfHas(k))await sfSlotLoad(slot,k,false);const dk=S.tim.kit&&S.tim.kit.startsWith('sf:')?S.tim.kit:((!S.tim.kit||S.tim.kit==='kit'||S.tim.kit==='perc')?sfDefaultKeys().kit:null);if(dk&&sfHas(dk))await sfSlotLoad('drums',dk,false);"
+          if s.count(old_load)!=2: raise SystemExit('Carregamento padrão de bateria SF2 mudou; publicação cancelada.')
+          s=s.replace(old_load,new_load)
+          # Invalida o cache PWA da publicação para entregar a nova configuração.
+          s=s.replace('lm-v110','lm-v111')
+          if "function mixerChannels(){return MCH;}" not in s or "if(sfKit&&sfDrumPlay(inst,sfKit,t,v))return;" not in s:
+            raise SystemExit('Validação final da bateria/SF2 falhou.')
+          if "mx-brkit" in s or "Levada brasileira original: completa apenas" in s:
+            raise SystemExit('Ainda existe uma camada independente de percussão.')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
@@ -716,7 +762,10 @@ jobs:
           grep -q "preloadMidiStylePrograms" index.html
           grep -q "dur=rawDur" index.html
           grep -q "chordFollow" index.html
-          grep -q "mx-brkit" index.html
+          ! grep -q "mx-brkit" index.html
+          grep -q "function mixerChannels(){return MCH;}" index.html
+          grep -q "if(sfKit&&sfDrumPlay(inst,sfKit,t,v))return;" index.html
+          ! grep -q "Levada brasileira original: completa apenas" index.html
           grep -q "BRAZIL_KITS" index.html
           grep -q "tantan" midi-reader.js
           node - <<'JS'
