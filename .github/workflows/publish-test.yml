@@ -294,7 +294,7 @@ jobs:
           m=m.replace("version:6", "version:11")
           if "version:11" not in m: raise SystemExit('Não foi possível atualizar a versão do parser MIDI.')
           mp.write_text(m,encoding='utf-8')
-          # Adaptação harmônica geral: qualquer MIDI com piano/baixo acompanha a cifra ativa, sem tocar na bateria.
+          # Adaptação harmônica do piano MIDI; o baixo preserva integralmente o arquivo original.
           latin_helper = """function adaptMidiNoteToChord(note,chord,role,st){
             const p=parseChord(chord);if(!p||p.nc||!Number.isFinite(note))return note;
             let anchor=null;
@@ -335,9 +335,9 @@ jobs:
           s=s.replace(play_anchor,latin_helper+play_anchor,1)
           midi_anchor="const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),dur=ev.role==='piano'?"
           if midi_anchor not in s: raise SystemExit('Início dos eventos MIDI não encontrado.')
-
-          if "harmonicMidi=!!(st.midi" not in s: raise SystemExit('Adaptação harmônica MIDI geral não foi inserida.')
-          s=s.replace("pianoNote(ev.note,at,dur,vel,tm.piano)", "pianoNote(harmonicMidi?adaptMidiNoteToChord(ev.note,eventChord,'piano',st):ev.note,at,dur,vel,tm.piano)",1)
+          s=s.replace(midi_anchor,"const at=t+(beat-k)*spb,rawDur=Math.max(.045,ev.len*ratio*spb),eventChord=shiftChord(chordAtBeat(chs,beat),Pl.shift,fl),dur=ev.role==='piano'?",1)
+          if "eventChord=shiftChord(chordAtBeat(chs,beat),Pl.shift,fl)" not in s: raise SystemExit('Adaptação harmônica do piano não foi inserida.')
+          s=s.replace("pianoNote(ev.note,at,dur,vel,tm.piano)", "pianoNote(adaptMidiNoteToChord(ev.note,eventChord,'piano',st),at,dur,vel,tm.piano)",1)
           # Restaura o Samba original: remove o MIDI Samba1, que contém trilhas de percussão.
           s=s.replace("if(s.id==='midi_repo_samba1')s.forceMeter=[2,4];","")
           s=s.replace("['Samba1.mid','midi_repo_samba1','Ritmos Brasileiros','Samba 1',null],","")
@@ -405,7 +405,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v90','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v91','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -415,7 +415,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v90';
+          const VERSAO='lm-v91';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
