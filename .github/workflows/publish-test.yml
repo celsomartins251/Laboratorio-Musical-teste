@@ -275,16 +275,22 @@ jobs:
           new_player_rows="h+=groupedRhythmMarkup(STYLES.filter(s=>!s.hidden),s=>'<div class=\"stl'+(s.id===cur?' on':'')+'\" data-s=\"'+s.id+'\"><span>'+esc(s.n)+'</span><span class=\"g\">'+s.bpm+' bpm'+(s.id===cur?' ✓':'')+'</span></div>');"
           if old_player_rows not in s: raise SystemExit('Lista de ritmos do player não encontrada.')
           s=s.replace(old_player_rows,new_player_rows,1)
-          # Destaca o preset GM Accordion (programa 21) e nomes equivalentes no SF2.
-          old_sf="""  const a=list.filter(sug),b=list.filter(p=>!sug(p));
-            return(a.length?'<optgroup label="SF2 · sugeridos">'+a.map(opt).join('')+'</optgroup>':'')+'<optgroup label="SF2 · '+(slot==='drums'?'kits':'todos os timbres')+'">'+b.map(opt).join('')+'</optgroup>';"""
-          old_sf=old_sf.replace('\\n            ','\\n  ')
-          new_sf="""  const accordion=slot==='piano'?list.filter(p=>p.bank===0&&(p.prog===21||/accordion|bandoneon|harmonica|sanfona/i.test(p.name||''))):[],accordionKeys=new Set(accordion.map(p=>p.bank+':'+p.prog)),a=list.filter(sug),b=list.filter(p=>!sug(p)&&!accordionKeys.has(p.bank+':'+p.prog));
-            const accordionHtml=accordion.length?'<optgroup label="SF2 · sanfona / acordeon">'+accordion.map(p=>'<option value="sf:'+p.bank+':'+p.prog+'"'+('sf:'+p.bank+':'+p.prog===cur?' selected':'')+'>'+pad(p.prog)+' Sanfona / Accordion'+(p.name&&!/accordion|bandoneon|harmonica|sanfona/i.test(p.name)?' · '+esc(p.name):'')+'</option>').join('')+'</optgroup>':'';
-            return(accordionHtml)+(a.length?'<optgroup label="SF2 · sugeridos">'+a.map(opt).join('')+'</optgroup>':'')+'<optgroup label="SF2 · '+(slot==='drums'?'kits':'todos os timbres')+'">'+b.map(opt).join('')+'</optgroup>';"""
-          new_sf=new_sf.replace('\\n            ','\\n  ')
-          if old_sf not in s: raise SystemExit('Seletor de timbres SF2 não encontrado.')
-          s=s.replace(old_sf,new_sf,1)
+          # Destaca o preset GM Accordion sem substituir o seletor SF2 original.
+          accordion_wrapper = """
+          const sfOptGroupsBase=sfOptGroups;
+          sfOptGroups=function(slot,cur){
+            const html=sfOptGroupsBase(slot,cur);
+            if(slot!=='piano'||!SF.sf)return html;
+            const presets=SF.sf.presets.filter(p=>p.bank===0&&(p.prog===21||/accordion|bandoneon|harmonica|sanfona/i.test(p.name||'')));
+            if(!presets.length)return html;
+            const options=presets.map(p=>'<option value="sf:'+p.bank+':'+p.prog+'"'+('sf:'+p.bank+':'+p.prog===cur?' selected':'')+'>'+String(p.prog).padStart(3,'0')+' Sanfona / Accordion</option>').join('');
+            return '<optgroup label="SF2 · sanfona / acordeon">'+options+'</optgroup>'+html;
+          };
+          """
+          accordion_anchor="function sfDefaultKeys(){"
+          if accordion_anchor not in s: raise SystemExit('Ponto de extensão do seletor SF2 não encontrado.')
+          if 'const sfOptGroupsBase=sfOptGroups;' not in s:
+            s=s.replace(accordion_anchor,accordion_wrapper+'\\n'+accordion_anchor,1)
           s=s.replace('lm-v71','lm-v74')
           s=s.replace('lm-v74','lm-v75')
           if "function rhythmFamily(st)" not in s or "SF2 · sanfona / acordeon" not in s:
