@@ -245,6 +245,45 @@ jobs:
           new_random = "if(st.g==='Jazz'&&sw>.6&&tm.kit!=='none'&&Pl.rnd()<.08&&k%2===0){const ghost=Pl.rnd()<.72;drum(ghost?'snare':'rim',t+swingMap(.5,sw)*spb,ghost?.085:.2,tm.kit);}if(st.g==='Jazz'&&(/brush|vassour/i.test(String(st.n||''))||st.kit==='brush')&&nB===4&&(k===1||k===3)){const b=st.midi&&st.midiBars&&st.midiBars[midiPlaybackBar(st,song,bi)]||[],r=nB/(st.midiBeats||4),has=b.some(e=>e.role==='drums'&&e.inst==='hhp'&&Math.abs(e.beat*r-k)<.08);if(!has)drum('hhp',t,.30,tm.kit);}"
           if old_random not in s: raise SystemExit('Variação aleatória de jazz não encontrada; publicação cancelada.')
           s=s.replace(old_random,new_random,1)
+          # Agrupa os ritmos por família na lista do player e na coleção de estilos.
+          group_patch = """
+          function rhythmFamily(st){
+            const g=String(st.g||'').toLowerCase(),n=String(st.n||'').toLowerCase(),v=g+' '+n;
+            if(g.includes('ritmos brasileiros')||/samba|pagode|guaran|guarânia|bossa|afox|baiao|baião|forr[oó]|piseiro|arrocha|pizadinha|calypso|choro|maxixe|frevo|xote|van[eé]ira|sertanej|samba jazz/.test(v))return 'Ritmos Brasileiros';
+            if(g.includes('jazz')||/bebop|be-bop|swing|jazz/.test(v))return 'Jazz';
+            if(g.includes('pop')||/pop|soul|rock|funk|reggae|disco|dance/.test(v))return 'Pop · Soul · Rock';
+            if(g.includes('latin')||/salsa|mambo|bolero|cha-cha|cha cha|guaguanc|bomba|rumba|merengue/.test(v))return 'Latin';
+            return g?st.g:'Outros ritmos';
+          }
+          function groupedRhythmMarkup(items,render){
+            const order=['Ritmos Brasileiros','Jazz','Pop · Soul · Rock','Latin'];
+            const groups=new Map();
+            items.forEach(st=>{const key=rhythmFamily(st);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(st);});
+            const keys=[...order.filter(k=>groups.has(k)),...Array.from(groups.keys()).filter(k=>!order.includes(k))];
+            return keys.map(key=>'<div class="gh">'+esc(key)+'</div>'+groups.get(key).map(render).join('')).join('');
+          }
+          """
+          if 'function rhythmFamily(st)' not in s:
+            anchor_group="function pStyle(pin){"
+            if anchor_group not in s: raise SystemExit('Ponto de entrada da lista de ritmos não encontrado.')
+            s=s.replace(anchor_group,group_patch+'\\n'+anchor_group,1)
+          old_style_rows="STYLES.filter(s=>!s.hidden).map(s=>'<div class=\"row\" data-s=\"'+s.id+'\"><span class=\"lbl\" style=\"font-size:19px\">'+esc(s.full)+'</span><span class=\"cnt\">'+live().filter(x=>x.style===s.id).length+'</span></div>').join('')"
+          new_style_rows="groupedRhythmMarkup(STYLES.filter(s=>!s.hidden),s=>'<div class=\"row\" data-s=\"'+s.id+'\"><span class=\"lbl\" style=\"font-size:19px\">'+esc(s.full)+'</span><span class=\"cnt\">'+live().filter(x=>x.style===s.id).length+'</span></div>')"
+          if old_style_rows not in s: raise SystemExit('Lista de estilos da biblioteca não encontrada.')
+          s=s.replace(old_style_rows,new_style_rows,1)
+          old_player_rows="h+=STYLES.filter(s=>!s.hidden).map(s=>'<div class=\"stl'+(s.id===cur?' on':'')+'\" data-s=\"'+s.id+'\"><span>'+esc(s.n)+'</span><span class=\"g\">'+s.bpm+' bpm'+(s.id===cur?' ✓':'')+'</span></div>').join('');"
+          new_player_rows="h+=groupedRhythmMarkup(STYLES.filter(s=>!s.hidden),s=>'<div class=\"stl'+(s.id===cur?' on':'')+'\" data-s=\"'+s.id+'\"><span>'+esc(s.n)+'</span><span class=\"g\">'+s.bpm+' bpm'+(s.id===cur?' ✓':'')+'</span></div>');"
+          if old_player_rows not in s: raise SystemExit('Lista de ritmos do player não encontrada.')
+          s=s.replace(old_player_rows,new_player_rows,1)
+          # Destaca o preset GM Accordion (programa 21) e nomes equivalentes no SF2.
+          old_sf="const a=list.filter(sug),b=list.filter(p=>!sug(p));\\n  return(a.length?'<optgroup label=\"SF2 · sugeridos\">'+a.map(opt).join('')+'</optgroup>':'')+'<optgroup label=\"SF2 · '+(slot==='drums'?'kits':'todos os timbres')+'">'+b.map(opt).join('')+'</optgroup>';"
+          new_sf="const accordion=slot==='piano'?list.filter(p=>p.bank===0&&(p.prog===21||/accordion|bandoneon|harmonica|sanfona/i.test(p.name||''))):[],accordionKeys=new Set(accordion.map(p=>p.bank+':'+p.prog)),a=list.filter(sug),b=list.filter(p=>!sug(p)&&!accordionKeys.has(p.bank+':'+p.prog));\\n  const accordionHtml=accordion.length?'<optgroup label=\"SF2 · sanfona / acordeon\">'+accordion.map(p=>'<option value=\"sf:'+p.bank+':'+p.prog+'\"'+('sf:'+p.bank+':'+p.prog===cur?' selected':'')+'>'+pad(p.prog)+' Sanfona / Accordion'+(p.name&&!/accordion|bandoneon|harmonica|sanfona/i.test(p.name)?' · '+esc(p.name):'')+'</option>').join('')+'</optgroup>':'';\\n  return(accordionHtml)+(a.length?'<optgroup label=\"SF2 · sugeridos\">'+a.map(opt).join('')+'</optgroup>':'')+'<optgroup label=\"SF2 · '+(slot==='drums'?'kits':'todos os timbres')+'">'+b.map(opt).join('')+'</optgroup>';"
+          if old_sf not in s: raise SystemExit('Seletor de timbres SF2 não encontrado.')
+          s=s.replace(old_sf,new_sf,1)
+          s=s.replace('lm-v71','lm-v74')
+          s=s.replace('lm-v74','lm-v75')
+          if "function rhythmFamily(st)" not in s or "SF2 · sanfona / acordeon" not in s:
+            raise SystemExit('Validação da organização dos ritmos/sanfona falhou.')
           p.write_text(s,encoding='utf-8')
           # Corrige o roteamento geral de bumbo, surdos, clave e aro de caixa.
           s=p.read_text(encoding='utf-8')
@@ -785,7 +824,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v110';
+          const VERSAO='lm-v111';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
