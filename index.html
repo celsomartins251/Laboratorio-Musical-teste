@@ -1643,7 +1643,7 @@ function playBeat(){
      da condução em Cm para o acorde indicado pela cifra em cada ataque. */
   const midiBarIndex=st.midi&&st.midiBars&&st.midiBars.length?midiPlaybackBar(st,song,bi):-1;
   const midiBar=midiBarIndex>=0?(st.midiBars[midiBarIndex]||[]):[];
-  const midiPianoPattern=!!(st.midi&&midiBar.some(e=>e.role==='piano')&&!st.forroArrangement&&st.id!=='midi_repo_choro'&&st.id!=='midi_repo_pandeiro_loop');
+  const midiPianoPattern=!!(st.midi&&midiBar.some(e=>e.role==='piano')&&!st.forroArrangement&&!st.ex&&st.id!=='midi_repo_choro'&&st.id!=='midi_repo_pandeiro_loop');
   const midiPianoSource=parseChord('Cm');
   const midiPianoSourceQuality=midiPianoSource&&!midiPianoSource.nc?qInfo(midiPianoSource.q):null;
   const conformMidiPiano=(note,beat)=>{
