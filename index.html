@@ -1407,6 +1407,8 @@ async function sfLoadFile(file){
   sfStatus('Lendo SoundFont…');
   const sf=await sfParse(file);SF.sf=sf;SF.ex={};
   S.sf={name:file.name||sf.name,size:file.size,keep:!!(S.sf&&S.sf.keep)};
+  const sanfona=sf.presets.find(p=>/acordeon|accordion|sanfona/i.test(p.name));
+  if(sanfona)S.tim.piano='sf:'+sanfona.bank+':'+sanfona.prog;
   if(S.sf.keep){try{await sfIdbOp('readwrite',s=>s.put(file,'bank'));}catch(e){S.sf.keep=false;toast('Não foi possível guardar o banco neste aparelho (sem espaço?). Ele vale só até fechar o app.',4500);}}
   saveSoon();return sf;
 }
@@ -1452,9 +1454,13 @@ function sfOptGroups(slot,cur){
   const pad=n=>String(n).padStart(3,'0'),opt=p=>{const k='sf:'+p.bank+':'+p.prog;return'<option value="'+k+'"'+(k===cur?' selected':'')+'>'+(p.bank===0?'':p.bank+':')+pad(p.prog)+' '+esc(p.name)+'</option>';};
   let list=sf.presets.filter(p=>slot==='drums'?p.bank===128:p.bank!==128);
   if(slot==='drums'&&!list.length)list=sf.presets;
+  const sanfona=slot==='piano'?list.filter(p=>/acordeon|accordion|sanfona/i.test(p.name)):[],
+        demais=list.filter(p=>!sanfona.includes(p));
   const sug=slot==='piano'?p=>p.bank===0&&(p.prog<8||(p.prog>=24&&p.prog<32)||(p.prog>=16&&p.prog<21)||(p.prog>=88&&p.prog<96)):slot==='bass'?p=>p.bank===0&&p.prog>=32&&p.prog<40:()=>false;
-  const a=list.filter(sug),b=list.filter(p=>!sug(p));
-  return(a.length?'<optgroup label="SF2 · sugeridos">'+a.map(opt).join('')+'</optgroup>':'')+'<optgroup label="SF2 · '+(slot==='drums'?'kits':'todos os timbres')+'">'+b.map(opt).join('')+'</optgroup>';
+  const a=demais.filter(sug),b=demais.filter(p=>!sug(p));
+  return(sanfona.length?'<optgroup label="SANFONA · presets do banco">'+sanfona.map(opt).join('')+'</optgroup>':'')+
+    (a.length?'<optgroup label="SF2 · sugeridos">'+a.map(opt).join('')+'</optgroup>':'')+
+    '<optgroup label="SF2 · '+(slot==='drums'?'kits':'todos os timbres')+'">'+b.map(opt).join('')+'</optgroup>';
 }
 function sfDefaultKeys(){
   const sf=SF.sf,f=(cands,flt)=>{for(const c of cands)if(sf.pmap[c]!=null)return'sf:'+c;const p=sf.presets.find(flt);return p?'sf:'+p.bank+':'+p.prog:null;};
