@@ -323,7 +323,7 @@ jobs:
                       "surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo|tantan|repique|efeitos")
           m=m.replace("const role=isDr?'drums':(isBass?'bass':'piano');",
                       "const role=isDr?'drums':(isBass?'bass':'harmony');")
-          m=m.replace("const isDr=isYamaha?(e.channel===8||e.channel===9):(/drum|bateria|percuss|kit|zabumba|surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo/.test(nm)||e.channel===9);",
+          m=m.replace("const isDr=isYamaha?(e.channel===8||e.channel===9):(/drum|bateria|percuss|kit|zabumba|surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo|tantan|repique|efeitos/.test(nm)||e.channel===9);",
                       "const namedBass=/bass|baixo/.test(nm);const isDr=!namedBass&&(/drum|bateria|percuss|kit|zabumba|surdo|pandeiro|tamborim|ganz|shaker|chocalho|aro.*caixa|triangulo|tantan|repique|efeitos/.test(nm)||(isYamaha?(e.channel===8||e.channel===9):e.channel===9));")
           m=m.replace("const isBass=isYamaha?e.channel===10:(/bass|baixo/.test(nm)||avg<46);",
                       "const isBass=namedBass||(!isDr&&(isYamaha?e.channel===10:avg<46));")
