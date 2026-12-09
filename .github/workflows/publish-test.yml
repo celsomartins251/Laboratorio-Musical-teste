@@ -490,11 +490,11 @@ jobs:
           s=s.replace('lm-v86','lm-v92').replace('lm-v87','lm-v92').replace('lm-v91','lm-v92')
           # Bossa Nova: dois compassos de 2/4 preservando a célula original de bateria.
           old_style="const styleById=id=>{const target=LEGACY_JAZZ_STYLE_MAP[id];return STYLES.find(s=>s.id===(target&&STYLES.some(x=>x.id===target)?target:id))||STYLES[0];};"
-          new_style=old_style+"\nconst bossaStyle=STYLES.find(s=>s.id==='bossa');if(bossaStyle)bossaStyle.forceMeter=[2,4];"
+          new_style=old_style+"\n"
           if old_style not in s: raise SystemExit('Seletor de estilos não encontrado para a Bossa Nova.')
           s=s.replace(old_style,new_style,1)
           old_ex="const EX=st.ex&&nB===4?st.X.bars[Pl.pos%st.X.bars.length]:null;"
-          new_ex="const EX=st.ex&&(nB===4||(st.id==='bossa'&&nB===2))?st.X.bars[Pl.pos%st.X.bars.length]:null;"
+          new_ex="const EX=st.ex&&nB===4?st.X.bars[Pl.pos%st.X.bars.length]:null;"
           if old_ex not in s: raise SystemExit('Ativação do arranjo da Bossa Nova não encontrada.')
           s=s.replace(old_ex,new_ex,1)
           new_piano="""}else if(EX){
@@ -526,12 +526,19 @@ jobs:
               const note=nearestPc(pc,Pl.prevBass,31,43);
               evs.push({off:hit.beat-k,m:note,len:Math.max(.12,(next-hit.beat)*.92),v:.86});
             }
-          }else if(st.id==='bossa'&&nB===2){
+          }else if(st.id==='bossa'&&nB===4){
             evs=[];
-            if(cp&&!cp.nc){
-              const bp=parseChord(cur),q=qInfo(bp.q),root=nearestPc(bp.root,36,31,42);
-              const fifth=nearestPc(mod12(bp.root+(q.fifth??7)),root-5,root-8,root-3);
-              evs.push({off:0,m:k===0?root:fifth,len:.88,v:.84});
+            const starts=(chs||[]).filter(x=>Number.isFinite(x.b)&&x.b>=-1e-6&&x.b<nB-1e-6).sort((a,b)=>a.b-b.b);
+            const multiple=starts.length>1;
+            const hits=multiple
+              ? starts.filter(x=>x.b>=k-1e-6&&x.b<k+1-1e-6).map(x=>({beat:x.b,chord:x.c,fifth:false}))
+              : (k===0?[{beat:0,chord:cur,fifth:false}]:(k===2?[{beat:2,chord:cur,fifth:true}]:[]));
+            for(const hit of hits){
+              const bp=parseChord(shiftChord(hit.chord,Pl.shift,fl));if(!bp||bp.nc)continue;
+              const q=qInfo(bp.q),pc=hit.fifth?mod12(bp.root+(q.fifth??7)):bp.root;
+              const next=multiple?(starts.find(x=>x.b>hit.beat+1e-6)?.b??nB):(hit.fifth?nB:2);
+              const note=nearestPc(pc,Pl.prevBass,31,43);
+              evs.push({off:hit.beat-k,m:note,len:Math.max(.12,(next-hit.beat)*.92),v:.86});
             }
           }else if(EX){evs=[];"""
           if old_bass not in s: raise SystemExit('Ponto de inserção do baixo da Bossa Nova não encontrado.')
@@ -542,7 +549,7 @@ jobs:
           s=s.replace(old_drums,new_drums,1)
           # Reverte a alteração notacional v93 e preserva a forma anterior da partitura.
           # As correções de áudio da Bossa introduzidas antes da v93 continuam intactas.
-          s=s.replace('lm-v92','lm-v97')
+          s=s.replace('lm-v92','lm-v98')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
