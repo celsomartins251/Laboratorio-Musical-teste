@@ -399,7 +399,7 @@ jobs:
           s=s.replace('lm-v86','lm-v92').replace('lm-v87','lm-v92').replace('lm-v91','lm-v92')
           # Bossa Nova: dois compassos de 2/4 preservando a célula original de bateria.
           old_style="const styleById=id=>{const target=LEGACY_JAZZ_STYLE_MAP[id];return STYLES.find(s=>s.id===(target&&STYLES.some(x=>x.id===target)?target:id))||STYLES[0];};"
-          new_style=old_style+"\\nconst bossaStyle=STYLES.find(s=>s.id==='bossa');if(bossaStyle)bossaStyle.forceMeter=[2,4];"
+          new_style=old_style+"\nconst bossaStyle=STYLES.find(s=>s.id==='bossa');if(bossaStyle)bossaStyle.forceMeter=[2,4];"
           if old_style not in s: raise SystemExit('Seletor de estilos não encontrado para a Bossa Nova.')
           s=s.replace(old_style,new_style,1)
           old_ex="const EX=st.ex&&nB===4?st.X.bars[Pl.pos%st.X.bars.length]:null;"
