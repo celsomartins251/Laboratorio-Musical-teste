@@ -716,6 +716,9 @@ jobs:
           grep -q "preloadMidiStylePrograms" index.html
           grep -q "dur=rawDur" index.html
           grep -q "chordFollow" index.html
+          grep -q "mx-brkit" index.html
+          grep -q "BRAZIL_KITS" index.html
+          grep -q "tantan" midi-reader.js
           node - <<'JS'
           global.window={};
           require('./midi-reader.js');
@@ -727,6 +730,7 @@ jobs:
             if(!roles.has('drums')||!roles.has('bass')||!roles.has('piano'))throw new Error(file+' sem bateria, baixo e instrumentos harmônicos preservados.');
             if([...roles].some(x=>!['drums','bass','piano'].includes(x)))throw new Error(file+' contém classificação de pista inesperada: '+[...roles]);
             const events=d.bars.flat();
+            if(file.startsWith('Pagode_')){const drumNames=new Set(events.filter(e=>e.role==='drums').map(e=>e.inst));for(const inst of ['surdo','tantan','pandeiro','tamborim'])if(!drumNames.has(inst))throw new Error(file+' não mapeou a pista '+inst+' para o mixer.');}
             if(events.some(e=>!Number.isInteger(e.sourceTick)||!e.trackName))throw new Error(file+' perdeu posição original ou identificação de pista.');
             if(events.some(e=>e.role!=='drums'&&!Number.isInteger(e.program)))throw new Error(file+' perdeu o programa GM de um instrumento melódico.');
             if(d.beats!==2)throw new Error(file+' não foi identificado em 2/4.');
