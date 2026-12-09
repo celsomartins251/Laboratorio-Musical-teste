@@ -276,13 +276,13 @@ jobs:
           if old_player_rows not in s: raise SystemExit('Lista de ritmos do player não encontrada.')
           s=s.replace(old_player_rows,new_player_rows,1)
           # Destaca o preset GM Accordion (programa 21) e nomes equivalentes no SF2.
-          old_sf="""const a=list.filter(sug),b=list.filter(p=>!sug(p));
-          return(a.length?'<optgroup label="SF2 · sugeridos">'+a.map(opt).join('')+'</optgroup>':'')+'<optgroup label="SF2 · '+(slot==='drums'?'kits':'todos os timbres')+'">'+b.map(opt).join('')+'</optgroup>';"""
-          old_sf=old_sf.replace('\\n          ','\\n  ')
-          new_sf="""const accordion=slot==='piano'?list.filter(p=>p.bank===0&&(p.prog===21||/accordion|bandoneon|harmonica|sanfona/i.test(p.name||''))):[],accordionKeys=new Set(accordion.map(p=>p.bank+':'+p.prog)),a=list.filter(sug),b=list.filter(p=>!sug(p)&&!accordionKeys.has(p.bank+':'+p.prog));
-          const accordionHtml=accordion.length?'<optgroup label="SF2 · sanfona / acordeon">'+accordion.map(p=>'<option value="sf:'+p.bank+':'+p.prog+'"'+('sf:'+p.bank+':'+p.prog===cur?' selected':'')+'>'+pad(p.prog)+' Sanfona / Accordion'+(p.name&&!/accordion|bandoneon|harmonica|sanfona/i.test(p.name)?' · '+esc(p.name):'')+'</option>').join('')+'</optgroup>':'';
-          return(accordionHtml)+(a.length?'<optgroup label="SF2 · sugeridos">'+a.map(opt).join('')+'</optgroup>':'')+'<optgroup label="SF2 · '+(slot==='drums'?'kits':'todos os timbres')+'">'+b.map(opt).join('')+'</optgroup>';"""
-          new_sf=new_sf.replace('\\n          ','\\n  ')
+          old_sf="""  const a=list.filter(sug),b=list.filter(p=>!sug(p));
+            return(a.length?'<optgroup label="SF2 · sugeridos">'+a.map(opt).join('')+'</optgroup>':'')+'<optgroup label="SF2 · '+(slot==='drums'?'kits':'todos os timbres')+'">'+b.map(opt).join('')+'</optgroup>';"""
+          old_sf=old_sf.replace('\\n            ','\\n  ')
+          new_sf="""  const accordion=slot==='piano'?list.filter(p=>p.bank===0&&(p.prog===21||/accordion|bandoneon|harmonica|sanfona/i.test(p.name||''))):[],accordionKeys=new Set(accordion.map(p=>p.bank+':'+p.prog)),a=list.filter(sug),b=list.filter(p=>!sug(p)&&!accordionKeys.has(p.bank+':'+p.prog));
+            const accordionHtml=accordion.length?'<optgroup label="SF2 · sanfona / acordeon">'+accordion.map(p=>'<option value="sf:'+p.bank+':'+p.prog+'"'+('sf:'+p.bank+':'+p.prog===cur?' selected':'')+'>'+pad(p.prog)+' Sanfona / Accordion'+(p.name&&!/accordion|bandoneon|harmonica|sanfona/i.test(p.name)?' · '+esc(p.name):'')+'</option>').join('')+'</optgroup>':'';
+            return(accordionHtml)+(a.length?'<optgroup label="SF2 · sugeridos">'+a.map(opt).join('')+'</optgroup>':'')+'<optgroup label="SF2 · '+(slot==='drums'?'kits':'todos os timbres')+'">'+b.map(opt).join('')+'</optgroup>';"""
+          new_sf=new_sf.replace('\\n            ','\\n  ')
           if old_sf not in s: raise SystemExit('Seletor de timbres SF2 não encontrado.')
           s=s.replace(old_sf,new_sf,1)
           s=s.replace('lm-v71','lm-v74')
