@@ -1653,9 +1653,10 @@ function playBeat(){
   for(const [inst,off,v] of dp){if(Math.floor(off)!==kk)continue;const at=t+swingMap(off-kk,sw)*spb;let velocity=v;if(inst==='snare'&&Math.abs((off-kk)-.25)<.001&&kk===nB-1){if((Pl.pos+1)%4===0)velocity=.12;else if((Pl.pos+1)%2===0)velocity=.07;}drum(inst,at,velocity*(.9+Pl.rnd()*.2),tm.kit);}
   /* Levada brasileira original: usada como kit padrão apenas quando o arranjo não traz suas próprias pistas de percussão. */
   const brazilKey=S.brazilKit?brazilKitKey(st):null,kitCandidate=brazilKey&&BRAZIL_KITS[brazilKey],kitData=kitCandidate&&kitCandidate.bars.some(bar=>bar.length)?kitCandidate:BRAZIL_KITS.pagode_moderno;
-  if(kitData&&kitData.bars&&kitData.bars.length&&!styleHasNativePercussion(st)){
+  if(kitData&&kitData.bars&&kitData.bars.length){
+    const nativeKit=new Set();if(st&&Array.isArray(st.midiBars))st.midiBars.forEach(bar=>bar.forEach(ev=>{if(ev.role==='drums'&&ev.inst)nativeKit.add(ev.inst==='pandeiroLoop'?'pandeiro':ev.inst);}));
     const kitBar=kitData.bars[Pl.pos%kitData.bars.length]||[],kitRatio=nB/(kitData.beats||4);
-    for(const ev of kitBar){const beat=ev.beat*kitRatio;if(Math.floor(beat)!==k)continue;drum(ev.inst,t+(beat-k)*spb,ev.velocity||.65,tm.kit);}
+    for(const ev of kitBar){const beat=ev.beat*kitRatio;if(Math.floor(beat)!==k||nativeKit.has(ev.inst))continue;drum(ev.inst,t+(beat-k)*spb,ev.velocity||.65,tm.kit);}
   }
   if(st.midi&&st.midiBars&&st.midiBars.length){const midiBarIndex=midiPlaybackBar(st,song,bi),mb=st.midiBars[midiBarIndex]||[],ratio=nB/(st.midiBeats||4);let salsaBassHits=null;if(st.id==='midi_repo_salsa'){salsaBassHits=mb.filter(e=>e.role==='bass');if(!salsaBassHits.length)salsaBassHits=(st.midiBars.find(b=>b.some(e=>e.role==='bass'))||[]).filter(e=>e.role==='bass');}const c0=shiftChord(chordAtBeat(chs,0),Pl.shift,fl),multiChord=!staticChordBar&&!st.forroArrangement&&st.id!=='midi_repo_choro'&&st.id!=='midi_repo_salsa'&&chs.some(x=>x.b>0&&x.b<nB&&x.c!=='n'&&shiftChord(x.c,Pl.shift,fl)!==c0);
   /* FIX acordes 2 no compasso: nota fixa do MIDI vira nota do acorde certo em cada tempo */
