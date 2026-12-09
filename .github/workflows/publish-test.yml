@@ -638,7 +638,7 @@ jobs:
             ("const MCH=[['piano','PIANO','#d6b06a'],['bass','BAIXO','#c98a5a'],['drums','BATERIA','#9fb7a5'],['bongo','BONGÔ','#c99b68'],['conga','CONGA','#d28a62'],['tamborim','TAMBORIM','#d6b06a'],['surdo','SURDO','#a9825b'],['shaker','OVINHO','#b8a16e'],['agogo','AGOGÔ','#a9b28a'],['click','CLIQUE','#9aa7c7'],['reverb','REVERB','#b79ad0']];",
              "const MCH=[['piano','PIANO','#d6b06a'],['bass','BAIXO','#c98a5a'],['drums','BATERIA','#9fb7a5'],['click','CLIQUE','#9aa7c7'],['reverb','REVERB','#b79ad0']];"),
             ("const SF_DRUM={kick:[36,35],surdo:[41],tantan:[62,64,77],pandeiro:[54,61],tamborim:[76],snare:[38,40],rim:[37,38],hh:[42],hhp:[44],ride:[51,59],shaker:[70,82],bongoHigh:[60],bongoLow:[61],conga:[62],congaOpen:[63],congaLow:[64],agogoHigh:[67],agogoLow:[68],clave:[75],cowbell:[56]};",
-             "const SF_DRUM={kick:[36,35],surdo:[41],tantan:[64,62],pandeiro:[54],tamborim:[76],snare:[38,40],rim:[37,38],hh:[42],hhp:[44],ride:[51,59],shaker:[82,70],bongoHigh:[60],bongoLow:[61],conga:[62],congaOpen:[63],congaLow:[64],agogoHigh:[67],agogoLow:[68],clave:[75],cowbell:[56],triangle:[81],triangleMute:[80],triangleOpen2:[81],aroCaixa:[37],zabumbaGrave:[36],zabumbaAguda:[38,40],zabumbaVareta:[37]};"),
+             "const SF_DRUM={kick:[36,35],surdo:[41],tantan:[64,62],pandeiro:[54],tamborim:[76],snare:[38,40],rim:[37,38],hh:[42],hhp:[44],ride:[51,59],shaker:[82,70],bongoHigh:[60],bongoLow:[61],conga:[62],congaOpen:[63],congaLow:[64],agogoHigh:[67],agogoLow:[68],clave:[75],cowbell:[56],triangle:[81],triangleMute:[80],triangleOpen2:[81],aroCaixa:[37],aroCaixaBateria:[37],zabumbaGrave:[36],zabumbaAguda:[38,40],zabumbaVareta:[37]};"),
             ("const SF_DNOTES=[35,36,37,38,40,41,42,44,46,51,54,56,59,60,61,62,63,64,65,66,67,68,70,75,76,77,80,81,82];",
              "const SF_DNOTES=[35,36,37,38,40,41,42,44,46,51,54,56,59,60,61,62,63,64,65,66,67,68,70,75,76,77,80,81,82];"),
             ("if(kit==='perc'){if(inst==='ride'||inst==='hh')inst='shaker';else if(['snare','hhp'].includes(inst))return;}",
@@ -671,7 +671,7 @@ jobs:
           if s.count(old_load)!=2: raise SystemExit('Carregamento padrão de bateria SF2 mudou; publicação cancelada.')
           s=s.replace(old_load,new_load)
           # Invalida o cache PWA da publicação para entregar a nova configuração.
-          s=s.replace('lm-v110','lm-v111')
+          s=s.replace('lm-v110','lm-v112')
           if "function mixerChannels(){return MCH;}" not in s or "if(sfKit&&sfDrumPlay(inst,sfKit,t,v))return;" not in s:
             raise SystemExit('Validação final da bateria/SF2 falhou.')
           if "mx-brkit" in s or "Levada brasileira original: completa apenas" in s:
