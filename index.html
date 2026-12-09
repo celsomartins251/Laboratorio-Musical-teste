@@ -1024,8 +1024,67 @@ function nz(t,dur,type,freq,q,gain,dest,attack=.001){
   const g=C.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(gain,t+attack);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   s.connect(f);f.connect(g);g.connect(dest||Au.drums);s.start(t,Math.random()*1.5);s.stop(t+dur+.03);
 }
+/* ---- Sanfona sintetizada: Web Audio puro, sem SF2 ou arquivos externos ---- */
+class SanfonaSynth {
+  constructor(audioCtx,destination){
+    this.ctx=audioCtx;this.vozesAtivas=[];
+    this.compressor=this.ctx.createDynamicsCompressor();
+    this.compressor.threshold.setValueAtTime(-16,this.ctx.currentTime);
+    this.compressor.knee.setValueAtTime(12,this.ctx.currentTime);
+    this.compressor.ratio.setValueAtTime(4,this.ctx.currentTime);
+    this.compressor.attack.setValueAtTime(.01,this.ctx.currentTime);
+    this.compressor.release.setValueAtTime(.15,this.ctx.currentTime);
+    this.masterGain=this.ctx.createGain();this.masterGain.gain.setValueAtTime(.65,this.ctx.currentTime);
+    this.compressor.connect(this.masterGain);this.masterGain.connect(destination);
+  }
+  async ativar(){if(this.ctx.state==='suspended')await this.ctx.resume();}
+  midiParaFreq(midi){return 440*Math.pow(2,(midi-69)/12);}
+  tocarNota(midiNote,duracao=.8,velocity=.8,tempoInicio=null){
+    const now=tempoInicio!==null?tempoInicio:this.ctx.currentTime;
+    const freq=this.midiParaFreq(midiNote),dur=Math.max(.06,duracao),vel=Math.max(.02,Math.min(1,velocity));
+    const filtroFole=this.ctx.createBiquadFilter();filtroFole.type='lowpass';
+    filtroFole.frequency.setValueAtTime(1350+vel*900,now);filtroFole.Q.setValueAtTime(1.4,now);
+    const filtroCaixa=this.ctx.createBiquadFilter();filtroCaixa.type='peaking';
+    filtroCaixa.frequency.setValueAtTime(680,now);filtroCaixa.gain.setValueAtTime(4.5,now);filtroCaixa.Q.setValueAtTime(2,now);
+    const envGain=this.ctx.createGain(),volumeNota=.22*vel,ataque=.035,release=.06;
+    envGain.gain.setValueAtTime(.0001,now);
+    envGain.gain.linearRampToValueAtTime(volumeNota,now+ataque);
+    envGain.gain.setValueAtTime(volumeNota*.92,now+Math.max(ataque,dur-release));
+    envGain.gain.exponentialRampToValueAtTime(.0001,now+dur);
+    filtroFole.connect(filtroCaixa);filtroCaixa.connect(envGain);envGain.connect(this.compressor);
+    const camadas=[{tipo:'sawtooth',detune:-5,multFreq:1,ganho:.42},{tipo:'sawtooth',detune:5,multFreq:1,ganho:.42},{tipo:'triangle',detune:0,multFreq:.5,ganho:.35}];
+    const registro={osciladores:[],envGain};
+    camadas.forEach(c=>{
+      const osc=this.ctx.createOscillator(),subGain=this.ctx.createGain();
+      osc.type=c.tipo;osc.frequency.setValueAtTime(freq*c.multFreq,now);osc.detune.setValueAtTime(c.detune,now);
+      subGain.gain.setValueAtTime(c.ganho,now);osc.connect(subGain);subGain.connect(filtroFole);
+      osc._ended=false;osc.addEventListener('ended',()=>{osc._ended=true;if(registro.osciladores.every(o=>o._ended))this.vozesAtivas=this.vozesAtivas.filter(v=>v!==registro);});
+      osc.start(now);osc.stop(now+dur+.02);registro.osciladores.push(osc);
+    });
+    this.vozesAtivas.push(registro);return registro;
+  }
+  tocarAcorde(notasMidi,duracao=.8,velocity=.8,cortarAnterior=false){
+    if(cortarAnterior)this.pararTudo();
+    const ajuste=notasMidi.length>3?.82:1;
+    notasMidi.forEach((nota,i)=>this.tocarNota(nota,duracao,velocity*ajuste,this.ctx.currentTime+i*.004));
+  }
+  pararTudo(){
+    const now=this.ctx.currentTime;
+    this.vozesAtivas.forEach(({osciladores,envGain})=>{
+      try{envGain.gain.cancelScheduledValues(now);envGain.gain.setValueAtTime(Math.max(envGain.gain.value,.001),now);envGain.gain.exponentialRampToValueAtTime(.0001,now+.03);osciladores.forEach(o=>{try{o.stop(now+.035);}catch(e){}});}catch(e){}
+    });
+    this.vozesAtivas=[];
+  }
+}
+let sanfonaSynth=null;
+function getSanfonaSynth(){
+  if(!Au.ctx)return null;
+  if(!sanfonaSynth||sanfonaSynth.ctx!==Au.ctx)sanfonaSynth=new SanfonaSynth(Au.ctx,Au.piano);
+  return sanfonaSynth;
+}
 /* ---- piano / harmonia ---- */
 function pianoNote(m,t,dur,vel,timbre){
+  if(timbre==='accordion'){const synth=getSanfonaSynth();if(synth){synth.tocarNota(m,dur,vel,t);return;}timbre='piano';}
   if(sfKey(timbre)){if(sfPlay('piano',timbre,m,t,dur,vel))return;timbre='piano';}
   if(timbre==='piano'){pianoSample(m,t,dur,vel);return;}
   const C=Au.ctx,f=mfreq(m);const g=C.createGain(),lp=C.createBiquadFilter();lp.type='lowpass';g.connect(lp);lp.connect(Au.piano);
@@ -1263,12 +1322,12 @@ function drum(inst,t,v,kit){
   }
 }
 /* ======================= SoundFont SF2 (leitor próprio, sem WASM) ======================= */
-const SF={sf:null,acc:null,ex:{},busy:false};
+const SF={sf:null,ex:{},busy:false};
 const sfRead=b=>b.arrayBuffer?b.arrayBuffer():new Promise((ok,er)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>er(r.error);r.readAsArrayBuffer(b);});
 const sfStr=(dv,o,n)=>{let s='';for(let i=0;i<n;i++){const c=dv.getUint8(o+i);if(!c)break;s+=String.fromCharCode(c);}return s;};
-const sfBankForKey=k=>typeof k==='string'&&k.startsWith('acc:')?SF.acc:SF.sf;
-const sfKey=k=>typeof k==='string'&&(k.startsWith('sf:')||k.startsWith('acc:'));
-const sfHas=k=>{const sf=sfBankForKey(k),off=typeof k==='string'&&k.startsWith('acc:')?4:3;return!!(sf&&typeof k==='string'&&sfKey(k)&&sf.pmap[k.slice(off)]!=null);};
+const sfBankForKey=k=>SF.sf;
+const sfKey=k=>typeof k==='string'&&k.startsWith('sf:');
+const sfHas=k=>!!(SF.sf&&sfKey(k)&&SF.sf.pmap[k.slice(3)]!=null);
 async function sfParse(file){
   const sz=file.size,h=new DataView(await sfRead(file.slice(0,12)));
   if(sz<64||sfStr(h,0,4)!=='RIFF'||sfStr(h,8,4)!=='sfbk')throw new Error('Este arquivo não é um SoundFont SF2.');
@@ -1344,9 +1403,9 @@ const SF_TRIM={piano:.78,bass:.85,drums:1.05};
 const SF_DRUM={kick:[36,35],surdo:[41],tantan:[64,62],pandeiro:[54],tamborim:[76],snare:[38,40],rim:[37,38],hh:[42],hhp:[44],ride:[51,59],shaker:[82,70],bongoHigh:[60],bongoLow:[61],conga:[62],congaOpen:[63],congaLow:[64],agogoHigh:[67],agogoLow:[68],clave:[75],cowbell:[56],triangle:[81],triangleMute:[80],triangleOpen2:[81],aroCaixa:[37],aroCaixaBateria:[37],zabumbaGrave:[36],zabumbaAguda:[38,40],zabumbaVareta:[37]};
 const SF_DNOTES=[35,36,37,38,40,41,42,44,46,51,54,56,59,60,61,62,63,64,65,66,67,68,70,75,76,80,81,82];
 function sfPlay(slot,key,midi,t,dur,vel,drumChannel){
-  const isAcc=typeof key==='string'&&key.startsWith('acc:'),sf=isAcc?SF.acc:SF.sf;if(!sf||!Au.ctx||typeof key!=='string')return false;
-  const pi=sf.pmap[key.slice(isAcc?4:3)];if(pi==null)return false;
-  const exclusive=isAcc?(sf.ex||(sf.ex={})):SF.ex;
+  const sf=SF.sf;if(!sf||!Au.ctx||typeof key!=='string'||!key.startsWith('sf:'))return false;
+  const pi=sf.pmap[key.slice(3)];if(pi==null)return false;
+  const exclusive=SF.ex;
   const v=Math.max(.05,Math.min(1,vel)),v127=Math.round(v*127);
   const zs=sfZonesOf(sf,pi).filter(z=>midi>=z.kl&&midi<=z.kh&&v127>=z.vl&&v127<=z.vh);
   if(!zs.length)return false;
@@ -1384,8 +1443,8 @@ function sfDrumPlay(inst,key,t,v){
   return false;
 }
 async function sfPreload(key,slot,prog){
-  const sf=sfBankForKey(key);if(!sf||!sfHas(key))return;
-  const zs=sfZonesOf(sf,sf.pmap[key.slice(key.startsWith('acc:')?4:3)]),rg=slot==='piano'?[28,100]:[18,64],need=new Set();
+  const sf=SF.sf;if(!sf||!sfHas(key))return;
+  const zs=sfZonesOf(sf,sf.pmap[key.slice(3)]),rg=slot==='piano'?[28,100]:[18,64],need=new Set();
   for(const z of zs){if(slot==='drums'?!SF_DNOTES.some(n=>n>=z.kl&&n<=z.kh):(z.kh<rg[0]||z.kl>rg[1]))continue;if(!sf.cache[z.s]&&sf.cache[z.s]!==null)need.add(z.s);}
   const list=[...need],total=list.length;let done=0;if(!total)return;
   const w=async()=>{while(list.length){const i=list.shift();try{await sfSample(sf,i);}catch(e){}done++;if(prog)prog(done,total);}};
@@ -1403,31 +1462,19 @@ async function sfSlotLoad(slot,key,preview){
       else[['kick',0],['hh',.2],['snare',.4],['hh',.6],['ride',.8],['kick',.8]].forEach(([i,o])=>drum(i,t+o,.8,key));}
   }catch(e){toast('Falha ao carregar o timbre: '+e.message,4000);}
 }
-function sfStatusText(){const main=SF.sf?('Banco principal: '+(SF.sf.emb?'banco do app':(S.sf&&S.sf.name||SF.sf.name))+' · '+SF.sf.presets.length+' timbres'):'';const acc=SF.acc?('Sanfona Giulietti disponível'):'';return[main,acc].filter(Boolean).join(' · ')||'Nenhum banco carregado. Escolha um arquivo .sf2 do seu aparelho.';}
-function sfIdb(){return new Promise((ok,er)=>{const r=indexedDB.open('reallab-sf2',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>er(r.error);});}
+function sfStatusText(){return SF.sf?('Banco principal: '+(SF.sf.emb?'banco do app':(S.sf&&S.sf.name||SF.sf.name))+' · '+SF.sf.presets.length+' timbres'):'Nenhum banco carregado. Escolha um arquivo .sf2 do seu aparelho.';} function sfIdb(){return new Promise((ok,er)=>{const r=indexedDB.open('reallab-sf2',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>er(r.error);});}
 async function sfIdbOp(mode,fn){const d=await sfIdb();return new Promise((ok,er)=>{const tx=d.transaction('f',mode),rq=fn(tx.objectStore('f'));tx.oncomplete=()=>ok(rq&&rq.result);tx.onerror=tx.onabort=()=>er(tx.error);});}
 async function sfLoadFile(file){
   sfStatus('Lendo SoundFont…');
   const sf=await sfParse(file);SF.sf=sf;SF.ex={};
   S.sf={name:file.name||sf.name,size:file.size,keep:!!(S.sf&&S.sf.keep)};
-  const sanfona=sf.presets.find(p=>/acordeon|accordion|sanfona/i.test(p.name));
-  if(sanfona)S.tim.piano='sf:'+sanfona.bank+':'+sanfona.prog;
   if(S.sf.keep){try{await sfIdbOp('readwrite',s=>s.put(file,'bank'));}catch(e){S.sf.keep=false;toast('Não foi possível guardar o banco neste aparelho (sem espaço?). Ele vale só até fechar o app.',4500);}}
   saveSoon();return sf;
-}
-async function sfLoadAccFile(file){
-  sfStatus('Lendo sanfona Giulietti…');
-  const sf=await sfParse(file),p=sf.presets.find(x=>/giulietti/i.test(x.name));
-  if(!p)throw new Error('Este SF2 não contém o preset Acordeon Giulietti.');
-  SF.acc=sf;SF.acc.ex={};S.acc={name:file.name||sf.name,size:file.size,keep:true};
-  S.tim.piano='acc:'+p.bank+':'+p.prog;
-  try{await sfIdbOp('readwrite',s=>s.put(file,'acc-bank'));}catch(e){S.acc.keep=false;toast('Sanfona carregada nesta sessão, mas não foi possível guardá-la no aparelho.',4500);}
-  saveSoon();return p;
 }
 async function sfRestore(){
   try{
     if(S.sf&&S.sf.keep){const blob=await sfIdbOp('readonly',s=>s.get('bank'));if(blob)SF.sf=await sfParse(blob);}
-    if(S.acc&&S.acc.keep){const blob=await sfIdbOp('readonly',s=>s.get('acc-bank'));if(blob){SF.acc=await sfParse(blob);SF.acc.ex={};}}
+    try{await sfIdbOp('readwrite',s=>s.delete('acc-bank'));}catch(e){}
     for(const [slot,k] of [['piano',S.tim.piano],['bass',S.tim.bass]])if(sfHas(k))await sfSlotLoad(slot,k,false);
     const dk=S.tim.kit&&S.tim.kit.startsWith('sf:')?S.tim.kit:((!S.tim.kit||S.tim.kit==='kit'||S.tim.kit==='perc')&&SF.sf?sfDefaultKeys().kit:null);if(dk&&sfHas(dk))await sfSlotLoad('drums',dk,false);
   }catch(e){console.warn('SF2',e);}
@@ -1452,7 +1499,7 @@ async function sfLoadEmbedded(){
     const sf=await sfParse(blob);sf.emb=true;SF.sf=sf;SF.ex={};
     /* No banco embutido, prioriza piano acústico GM (programas 0–3). Mantém os demais timbres e configurações. */
     const pianoAcustico=['sf:0:0','sf:0:1','sf:0:2','sf:0:3'].find(k=>sfHas(k));
-    if(pianoAcustico&&(!S.tim.piano||(!/^sf:0:[0-3]$/.test(S.tim.piano)&&!S.tim.piano.startsWith('acc:'))))S.tim.piano=pianoAcustico;
+    if(pianoAcustico&&(!S.tim.piano||(!/^sf:0:[0-3]$/.test(S.tim.piano)&&S.tim.piano!=='accordion')))S.tim.piano=pianoAcustico;
     try{saveSoon();if(first){if(!S.tim.bass&&!S.tim.kit)sfApplyDefaults();localStorage.setItem('lm.sfemb','1');toast('Banco de sons instalado: '+sf.presets.length+' timbres',3000);}}catch(e){}
     sfStatus(sfStatusText());
     for(const [slot,k] of [['piano',S.tim.piano],['bass',S.tim.bass]])if(sfHas(k))await sfSlotLoad(slot,k,false);const dk=S.tim.kit&&S.tim.kit.startsWith('sf:')?S.tim.kit:((!S.tim.kit||S.tim.kit==='kit'||S.tim.kit==='perc')?sfDefaultKeys().kit:null);if(dk&&sfHas(dk))await sfSlotLoad('drums',dk,false);
@@ -1463,19 +1510,13 @@ async function sfBoot(){SF.booting=true;try{await sfRestore();if(!SF.sf)await sf
 function sfOptGroups(slot,cur){
   const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const pad=n=>String(n).padStart(3,'0'),opt=(p,prefix)=>{const k=prefix+p.bank+':'+p.prog;return'<option value="'+k+'"'+(k===cur?' selected':'')+'>'+(p.bank===0?'':p.bank+':')+pad(p.prog)+' '+esc(p.name)+'</option>';};
-  const main=SF.sf,acc=SF.acc;
-  const mainList=main?main.presets.filter(p=>slot==='drums'?p.bank===128:p.bank!==128):[];
-  const mainAccordion=slot==='piano'?mainList.filter(p=>/giulietti/i.test(p.name)):[];
-  const ordinary=mainList.filter(p=>!mainAccordion.includes(p));
-  const accList=slot==='piano'&&acc?acc.presets.filter(p=>/giulietti/i.test(p.name)):[];
-  const suggested=ordinary.filter(p=>slot==='piano'?p.bank===0&&(p.prog<8||(p.prog>=24&&p.prog<32)||(p.prog>=16&&p.prog<21)||(p.prog>=88&&p.prog<96)):slot==='bass'?p.bank===0&&p.prog>=32&&p.prog<40:false);
-  const other=ordinary.filter(p=>!suggested.includes(p));
-  let out='';
-  if(accList.length||mainAccordion.length)out+='<optgroup label="SANFONA · Giulietti">'+accList.map(p=>opt(p,'acc:')).join('')+mainAccordion.map(p=>opt(p,'sf:')).join('')+'</optgroup>';
+  const main=SF.sf,mainList=main?main.presets.filter(p=>slot==='drums'?p.bank===128:p.bank!==128):[];
+  const suggested=mainList.filter(p=>slot==='piano'?p.bank===0&&(p.prog<8||(p.prog>=24&&p.prog<32)||(p.prog>=16&&p.prog<21)||(p.prog>=88&&p.prog<96)):slot==='bass'?p.bank===0&&p.prog>=32&&p.prog<40:false);
+  const other=mainList.filter(p=>!suggested.includes(p));
+  let out=slot==='piano'?'<optgroup label="Sintetizador"><option value="accordion"'+(cur==='accordion'?' selected':'')+'>Sanfona sintetizada</option></optgroup>':'';
   if(suggested.length)out+='<optgroup label="SF2 · sugeridos">'+suggested.map(p=>opt(p,'sf:')).join('')+'</optgroup>';
   if(other.length)out+='<optgroup label="SF2 · '+(slot==='drums'?'kits':'todos os timbres')+'">'+other.map(p=>opt(p,'sf:')).join('')+'</optgroup>';
-  if(cur&&cur.startsWith('acc:')&&!accList.length)out+='<optgroup label="SANFONA"><option value="'+cur+'" selected>Sanfona não carregada — adicione o arquivo Giulietti</option></optgroup>';
-  else if(cur&&cur.startsWith('sf:')&&!main)out+='<optgroup label="SoundFont"><option value="'+cur+'" selected>SF2 não carregado — escolha o arquivo</option></optgroup>';
+  if(cur&&cur.startsWith('sf:')&&!main)out+='<optgroup label="SoundFont"><option value="'+cur+'" selected>SF2 não carregado — escolha o arquivo</option></optgroup>';
   return out;
 }
 function sfDefaultKeys(){
@@ -2417,7 +2458,6 @@ function pMix(pin){
    '<div style="text-align:right;margin:6px 0"><button class="sub" id="mx-def" style="margin-left:auto">Instrumentos predeterminados</button></div>'+
    '<div class="mxs">Banco de sons (SF2)</div><div class="lab" style="margin-top:4px"><span id="sf-st">'+sfStatusText()+'</span></div>'+
    '<div class="sub" style="gap:8px;flex-wrap:wrap;justify-content:flex-start"><button class="sub" id="sf-pick">Usar outro arquivo SF2…</button><button class="sub" id="sf-download">Baixar banco SF2</button><button class="sub" id="sf-all"'+(SF.sf?'':' disabled')+'>Usar em tudo</button><button class="sub" id="sf-del"'+(SF.sf&&!SF.sf.emb?'':' disabled')+'>Remover</button></div>'+
-   '<div class="sub" style="gap:8px;flex-wrap:wrap;justify-content:flex-start"><button class="sub" id="sf-acc-pick">Adicionar sanfona Giulietti (SF2)</button><button class="sub" id="sf-acc-del"'+(SF.acc?'':' disabled')+'>Remover sanfona</button></div><input type="file" id="sf-acc-in" accept=".sf2,application/octet-stream" style="display:none">'+
    '<div class="sub" style="justify-content:space-between"><span>Lembrar o banco neste aparelho</span><label class="sw"><input type="checkbox" id="sf-keep"'+(S.sf.keep?' checked':'')+'><i></i><b></b></label></div><input type="file" id="sf-in" style="display:none">'+
    '<div class="mxs">Harmonia</div>'+
    '<div class="sub" style="justify-content:space-between"><span>Acordes com extensões</span><label class="sw"><input type="checkbox" id="mx-ext"'+(S.ext?' checked':'')+'><i></i><b></b></label></div>'+
@@ -2437,14 +2477,11 @@ function pMix(pin){
   $$('.mb[data-m]',pin).forEach(b=>b.onclick=()=>{S.mute[b.dataset.m]=S.mute[b.dataset.m]?0:1;applyMix();refreshMS();saveSoon();});
   $$('.mb[data-s]',pin).forEach(b=>b.onclick=()=>{S.solo=S.solo===b.dataset.s?null:b.dataset.s;applyMix();refreshMS();saveSoon();});
   mixMeters();
-  $('#mx-pt',pin).onchange=e=>{S.tim.piano=e.target.value||null;saveSoon();sfSlotLoad('piano',S.tim.piano,true);};$('#mx-bt',pin).onchange=e=>{S.tim.bass=e.target.value||null;saveSoon();sfSlotLoad('bass',S.tim.bass,true);};$('#mx-dt',pin).onchange=e=>{S.tim.kit=e.target.value||null;saveSoon();sfSlotLoad('drums',S.tim.kit,true);};
+  $('#mx-pt',pin).onchange=e=>{S.tim.piano=e.target.value||null;saveSoon();if(S.tim.piano==='accordion'){auInit();Au.ctx.resume();const t=Au.ctx.currentTime+.06;[48,52,55,58].forEach((m,i)=>pianoNote(m,t+i*.004,.9,.8,'accordion'));}else sfSlotLoad('piano',S.tim.piano,true);};$('#mx-bt',pin).onchange=e=>{S.tim.bass=e.target.value||null;saveSoon();sfSlotLoad('bass',S.tim.bass,true);};$('#mx-dt',pin).onchange=e=>{S.tim.kit=e.target.value||null;saveSoon();sfSlotLoad('drums',S.tim.kit,true);};
   $('#sf-pick',pin).onclick=()=>$('#sf-in',pin).click();
   $('#sf-download',pin).onclick=()=>{const a=document.createElement('a');a.href=SF_URL;a.download='banco-enxuto.sf2';document.body.appendChild(a);a.click();a.remove();};
   $('#sf-in',pin).onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
     try{const sf=await sfLoadFile(f);toast('SoundFont carregado: '+sf.presets.length+' timbres',3200);pMix(pin);}catch(er){sfStatus(sfStatusText());toast(er.message||'Falha ao ler o SF2',4500);}};
-  $('#sf-acc-pick',pin).onclick=()=>$('#sf-acc-in',pin).click();
-  $('#sf-acc-in',pin).onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const p=await sfLoadAccFile(f);await sfSlotLoad('piano',S.tim.piano,false);toast('Sanfona Giulietti carregada e selecionada no canal Piano.',3500);pMix(pin);}catch(er){sfStatus(sfStatusText());toast(er.message||'Falha ao ler a sanfona SF2',4500);}};
-  $('#sf-acc-del',pin).onclick=async()=>{SF.acc=null;S.acc={name:'',size:0,keep:false};if(S.tim.piano&&S.tim.piano.startsWith('acc:'))S.tim.piano=SF.sf?(sfDefaultKeys().piano||null):null;try{await sfIdbOp('readwrite',s=>s.delete('acc-bank'));}catch(e){}saveSoon();pMix(pin);};
   $('#sf-all',pin).onclick=async()=>{if(!SF.sf)return;const k=sfDefaultKeys();S.tim.piano=k.piano||S.tim.piano;S.tim.bass=k.bass||S.tim.bass;S.tim.kit=k.kit||S.tim.kit;saveSoon();pMix(pin);
     await sfSlotLoad('bass',S.tim.bass,false);await sfSlotLoad('drums',S.tim.kit,false);await sfSlotLoad('piano',S.tim.piano,true);};
   $('#sf-del',pin).onclick=async()=>{SF.sf=null;SF.ex={};['piano','bass','kit'].forEach(k=>{if(S.tim[k]&&S.tim[k].startsWith('sf:'))S.tim[k]=null;});S.sf={name:'',size:0,keep:S.sf.keep};try{await sfIdbOp('readwrite',s=>s.delete('bank'));}catch(e){}saveSoon();if(await sfLoadEmbedded()){sfApplyDefaults();await sfSlotLoad('bass',S.tim.bass,false);await sfSlotLoad('drums',S.tim.kit,false);await sfSlotLoad('piano',S.tim.piano,false);}pMix(pin);};
