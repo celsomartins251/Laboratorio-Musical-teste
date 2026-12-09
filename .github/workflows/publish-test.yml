@@ -128,7 +128,7 @@ jobs:
           s=s.replace(old_styles,new_styles,1)
           # Remove Samba/Pagode da lista-base depois do ajuste do styleById legado.
           style_anchor="const styleById=id=>{const target=LEGACY_JAZZ_STYLE_MAP[id];"
-          style_patch="for(let i=STYLES.length-1;i>=0;i--){const st=STYLES[i];if(['midi_repo_extra_04','midi_repo_samba1','midi_repo_rockblocks','midi_repo_new_samba','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico','samba'].includes(st.id)||/samba|pagode/i.test(String(st.n||'')+' '+String(st.full||'')))STYLES.splice(i,1);}const styleById=id=>{const target=LEGACY_JAZZ_STYLE_MAP[id];"
+          style_patch="for(let i=STYLES.length-1;i>=0;i--){const st=STYLES[i];if(['midi_repo_extra_04','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico'].includes(st.id)||/pagode/i.test(String(st.n||'')+' '+String(st.full||'')))STYLES.splice(i,1);}const styleById=id=>{const target=LEGACY_JAZZ_STYLE_MAP[id];"
           if style_anchor not in s: raise SystemExit('Ponto final da lista de estilos não encontrado.')
           s=s.replace(style_anchor,style_patch,1)
           # Seleção automática de kit SF2 por estilo: Jazz usa kit Jazz GM e levadas
@@ -152,11 +152,11 @@ jobs:
           s=s.replace(old_cur,new_cur,1)
           # Descarta as cópias locais antigas dos cinco MIDI e os recarrega dos arquivos atuais.
           choro_load_old="ensureChoroStyles();STYLES.forEach(configureRepositoryMidiStyle);"
-          choro_load_new="ensureChoroStyles();const choroStyleIndex=STYLES.findIndex(x=>x.id==='midi_repo_choro');if(choroStyleIndex>=0)STYLES.splice(choroStyleIndex,1);const removedRhythmIds=new Set(['samba','midi_repo_samba1','midi_repo_rockblocks','midi_repo_extra_04','midi_repo_new_samba','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico']);for(let i=STYLES.length-1;i>=0;i--)if(removedRhythmIds.has(STYLES[i].id))STYLES.splice(i,1);const pandeiroLoopStyle=STYLES.find(x=>x.id==='midi_repo_pandeiro_loop');if(pandeiroLoopStyle){pandeiroLoopStyle.g='Ritmos Brasileiros';pandeiroLoopStyle.full=pandeiroLoopStyle.g+'-'+pandeiroLoopStyle.n;}STYLES.forEach(configureRepositoryMidiStyle);"
+          choro_load_new="ensureChoroStyles();const choroStyleIndex=STYLES.findIndex(x=>x.id==='midi_repo_choro');if(choroStyleIndex>=0)STYLES.splice(choroStyleIndex,1);const removedRhythmIds=new Set(['midi_repo_extra_04','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico']);for(let i=STYLES.length-1;i>=0;i--)if(removedRhythmIds.has(STYLES[i].id))STYLES.splice(i,1);const pandeiroLoopStyle=STYLES.find(x=>x.id==='midi_repo_pandeiro_loop');if(pandeiroLoopStyle){pandeiroLoopStyle.g='Ritmos Brasileiros';pandeiroLoopStyle.full=pandeiroLoopStyle.g+'-'+pandeiroLoopStyle.n;}STYLES.forEach(configureRepositoryMidiStyle);"
           if choro_load_old not in s: raise SystemExit('Inicialização automática do Choro não encontrada.')
           s=s.replace(choro_load_old,choro_load_new,1)
           old_saved="const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern'].includes(x.id));"
-          new_saved="const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern','midi_repo_choro','midi_repo_jazz_ballad_brush','midi_repo_jazz_fast_brush','midi_repo_jazz_swing_132','midi_repo_jazz_up_swing_240','midi_repo_latin_jazz_112','midi_repo_new_bossa','midi_repo_new_samba','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico','samba','midi_repo_samba1','midi_repo_rockblocks','midi_repo_extra_04','midi_repo_extra_28','midi_repo_extra_34','midi_repo_extra_35'].includes(x.id));"
+          new_saved="const saved=JSON.parse(localStorage.getItem(MIDI_STORE)||'[]').filter(x=>!['midi_repo_app_levadas','midi_repo_forro_piseiro','midi_repo_forro_piseiro_audio','midi_repo_forro_piseiro_pattern','midi_repo_choro','midi_repo_jazz_ballad_brush','midi_repo_jazz_fast_brush','midi_repo_jazz_swing_132','midi_repo_jazz_up_swing_240','midi_repo_latin_jazz_112','midi_repo_new_bossa','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico','midi_repo_extra_04'].includes(x.id));"
           if old_saved not in s: raise SystemExit('Filtro de cache MIDI não encontrado.')
           s=s.replace(old_saved,new_saved,1)
           # Usa caminhos relativos também no manifesto para a publicação em subpasta.
@@ -332,7 +332,7 @@ jobs:
 
           # Bloqueia a reinclusão de Samba/Pagode pela carga assíncrona da biblioteca MIDI.
           file_filter_anchor="let ok=0,fail=0;const failed=[];"
-          file_filter_patch="const removedStyleIds=new Set(['samba','midi_repo_samba1','midi_repo_rockblocks','midi_repo_extra_04','midi_repo_extra_28','midi_repo_extra_34','midi_repo_extra_35','midi_repo_new_samba','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico']);const availableFiles=files.filter(x=>!removedStyleIds.has(x[1])&&!/samba|pagode/i.test(String(x[3]||'')+' '+String(x[0]||'')));files.splice(0,files.length,...availableFiles);let ok=0,fail=0;const failed=[];"
+          file_filter_patch="const removedStyleIds=new Set(['midi_repo_extra_04','midi_repo_new_pagode_moderno','midi_repo_new_pagode_romantico']);const availableFiles=files.filter(x=>!removedStyleIds.has(x[1])&&!/pagode/i.test(String(x[3]||'')+' '+String(x[0]||'')));files.splice(0,files.length,...availableFiles);let ok=0,fail=0;const failed=[];"
           if file_filter_anchor not in s: raise SystemExit('Ponto da carga assíncrona da biblioteca MIDI não encontrado.')
           s=s.replace(file_filter_anchor,file_filter_patch,1)
 
