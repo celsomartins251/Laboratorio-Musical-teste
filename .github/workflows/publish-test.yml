@@ -512,7 +512,19 @@ jobs:
           s,piano_count=re.subn(r"\}else if\(EX\)\{\s*if\(cp&&!cp\.nc\)\{",new_piano,s,count=1)
           if piano_count!=1: raise SystemExit("Bloco de piano da Bossa Nova não encontrado pelo padrão estrutural.")
           old_bass="}else if(EX){evs=[];"
-          new_bass="""}else if(st.id==='bossa2'&&nB===4){
+          new_bass="""}else if(st.id==='latin'&&nB===4){
+            evs=[];
+            const latinBassHits=[{beat:0,fifth:false},{beat:1.5,fifth:true},{beat:3,fifth:false}];
+            for(const hit of latinBassHits.filter(x=>x.beat>=k-1e-6&&x.beat<k+1-1e-6)){
+              const hc=chordAtBeat(chs,hit.beat),bp=parseChord(shiftChord(hc,Pl.shift,fl));if(!bp||bp.nc)continue;
+              const q=qInfo(bp.q),pc=hit.fifth?mod12(bp.root+(q.fifth??7)):bp.root;
+              const nextHit=latinBassHits.find(x=>x.beat>hit.beat+1e-6)?.beat??nB;
+              const chordEnd=chordLimitBeats(hit.beat);
+              const dur=Math.max(.12,Math.min(nextHit-hit.beat,chordEnd-hit.beat)*.92);
+              const note=nearestPc(pc,Pl.prevBass,31,43);
+              evs.push({off:hit.beat-k,m:note,len:dur,v:.86});
+            }
+          }else if(st.id==='bossa2'&&nB===4){
             evs=[];
             const starts=(chs||[]).filter(x=>Number.isFinite(x.b)&&x.b>=-1e-6&&x.b<nB-1e-6).sort((a,b)=>a.b-b.b);
             const multiple=starts.length>1;
@@ -549,7 +561,7 @@ jobs:
           s=s.replace(old_drums,new_drums,1)
           # Reverte a alteração notacional v93 e preserva a forma anterior da partitura.
           # As correções de áudio da Bossa introduzidas antes da v93 continuam intactas.
-          s=s.replace('lm-v92','lm-v98')
+          s=s.replace('lm-v92','lm-v99')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
