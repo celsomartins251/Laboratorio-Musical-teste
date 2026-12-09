@@ -426,7 +426,7 @@ jobs:
           if "eventChord=shiftChord(chordAtBeat(chs,beat),Pl.shift,fl)" not in s: raise SystemExit('Adaptação harmônica do piano não foi inserida.')
           s=s.replace("pianoNote(ev.note,at,dur,vel,tm.piano)", "pianoNote(adaptMidiNoteToChord(ev.note,eventChord,'piano',st),at,dur,vel,tm.piano)",1)
           const_branch="if(ev.role==='drums')drum(ev.inst,at,vel,tm.kit);else if(ev.role==='bass')bassNote(ev.note,at,dur,vel,tm.bass);else if(!staticChordBar)pianoNote(adaptMidiNoteToChord(ev.note,eventChord,'piano',st),at,dur,vel,tm.piano);"
-          const_branch_new="if(ev.role==='drums')drum(ev.inst,at,vel,tm.kit);else if(ev.role==='bass'){const midiNote=st.chordFollow?adaptMidiNoteToChordLocal(ev,eventChord,st,mb,chs,ratio,barOffset,beat):ev.note;const timbre=st.chordFollow?midiProgramTimbre(ev,st):tm.bass;if(Number.isFinite(midiNote))bassNote(midiNote,at,dur,vel,timbre);}else if(!staticChordBar){const midiNote=st.chordFollow?adaptMidiNoteToChordLocal(ev,eventChord,st,mb,chs,ratio,barOffset,beat):adaptMidiNoteToChord(ev.note,eventChord,'piano',st);const timbre=st.chordFollow?midiProgramTimbre(ev,st):tm.piano;if(Number.isFinite(midiNote))pianoNote(midiNote,at,dur,vel,timbre);}"
+          const_branch_new="if(ev.role==='drums')drum(ev.inst,at,vel,tm.kit);else if(ev.role==='bass'&&st.id!=='midi_repo_mambo'){const midiNote=st.chordFollow?adaptMidiNoteToChordLocal(ev,eventChord,st,mb,chs,ratio,barOffset,beat):ev.note;const timbre=st.chordFollow?midiProgramTimbre(ev,st):tm.bass;if(Number.isFinite(midiNote))bassNote(midiNote,at,dur,vel,timbre);}else if(!staticChordBar){const midiNote=st.chordFollow?adaptMidiNoteToChordLocal(ev,eventChord,st,mb,chs,ratio,barOffset,beat):adaptMidiNoteToChord(ev.note,eventChord,'piano',st);const timbre=st.chordFollow?midiProgramTimbre(ev,st):tm.piano;if(Number.isFinite(midiNote))pianoNote(midiNote,at,dur,vel,timbre);}"
           if const_branch not in s: raise SystemExit('Roteamento de eventos MIDI não encontrado para acompanhamento harmônico.')
           s=s.replace(const_branch,const_branch_new,1)
           # Restaura o Samba original: remove o MIDI Samba1, que contém trilhas de percussão.
@@ -512,7 +512,7 @@ jobs:
           s,piano_count=re.subn(r"\}else if\(EX\)\{\s*if\(cp&&!cp\.nc\)\{",new_piano,s,count=1)
           if piano_count!=1: raise SystemExit("Bloco de piano da Bossa Nova não encontrado pelo padrão estrutural.")
           old_bass="}else if(EX){evs=[];"
-          new_bass="""}else if(st.id==='latin'&&nB===4){
+          new_bass="""}else if((st.id==='latin'||st.id==='midi_repo_mambo')&&nB===4){
             evs=[];
             // Salsa: ciclo de dois compassos. Sem ataque no tempo 1.
             if(k===1){
@@ -570,6 +570,8 @@ jobs:
           # Reverte a alteração notacional v93 e preserva a forma anterior da partitura.
           # As correções de áudio da Bossa introduzidas antes da v93 continuam intactas.
           s=s.replace('lm-v92','lm-v101')
+          # Mambo passa a usar exatamente a célula de baixo da Salsa; invalida o cache anterior.
+          s=s.replace('lm-v101','lm-v102')
           p.write_text(s,encoding='utf-8')
           # Corrige nomes de arquivos WAV com escape literal antigo.
           for f in list(root.glob('Tri#U00e2ngulo*.wav')):
