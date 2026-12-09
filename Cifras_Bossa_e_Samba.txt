@@ -1,0 +1,51 @@
+CIFRAS (2/4, um acorde por celula = 1 compasso)
+
+== Bossa_Nova_68bpm: 68 BPM, 65 compassos
+[A] compasso 1
+| Dm7 | Dm7 | G7 | G7 |
+| C7M | C7M | A7(b9) | A7(b9) |
+| Dm7 | G7 | Em7 | A7(b9) |
+| Dm7 | G7 | C6 | A7(b9) |
+[A2] compasso 17
+| Dm7 | Dm7 | G7 | G7 |
+| C7M | C7M | A7(b9) | A7(b9) |
+| Dm7 | G7 | Em7 | A7(b9) |
+| Dm7 | G7 | C6 | A7(b9) |
+[B] compasso 33
+| F7M | F7M | Fm6 | Fm6 |
+| Em7 | Em7 | A7(b9) | A7(b9) |
+| Dm7 | Dm7 | D7 | D7 |
+| Dm7 | Dm7 | G7 | G7 |
+[A3] compasso 49
+| Dm7 | Dm7 | G7 | G7 |
+| C7M | C7M | A7(b9) | A7(b9) |
+| Dm7 | G7 | Em7 | A7(b9) |
+| Dm7 | G7 | C6 | A7(b9) |
+[Final] compasso 65
+| C6 |
+
+== Samba_100bpm: 100 BPM, 65 compassos
+[A] compasso 1
+| Am7 | Am7 | E7 | E7 |
+| E7 | E7 | Am7 | Am7 |
+| A7 | A7 | Dm7 | Dm7 |
+| B7 | B7 | E7 | E7 |
+[A2] compasso 17
+| Am7 | Am7 | E7 | E7 |
+| E7 | E7 | Am7 | Am7 |
+| A7 | A7 | Dm7 | Dm7 |
+| B7 | B7 | E7 | E7 |
+[B] compasso 33
+| Dm7 | G7 | C7M | F7M |
+| Bm7(b5) | E7 | Am7 | A7 |
+| Dm7 | G7 | C7M | F7M |
+| Bm7(b5) | E7 | Am7 | E7 |
+[A3] compasso 49
+| Am7 | Am7 | E7 | E7 |
+| E7 | E7 | Am7 | Am7 |
+| A7 | A7 | Dm7 | Dm7 |
+| B7 | B7 | E7 | E7 |
+[Final] compasso 65
+| Am6 |
+
+Canal 1 = Baixo | Canal 2 = Piano | Canal 10 = Bateria
