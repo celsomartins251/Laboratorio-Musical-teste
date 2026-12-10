@@ -1177,19 +1177,20 @@ jobs:
 
           # Troca somente o acompanhamento harmônico do Forró/Piseiro; bateria e baixo ficam intactos.
           new_forro_piano="""}else if(st.forroArrangement){
-              /* Sanfona do Piseiro: célula 3-3-2 (junto da caixa e do bumbo), respostas leves de fole
-                 e resfolego no 4º compasso. [tempo, tipo, duração, força] A=acento M=médio g=toque de fole */
+              /* Sanfona do Piseiro chacoalhada: semicolcheias de fole, acentos em 3-3-2.
+                 16 letras = 1 compasso. A=acento M=médio g=chacoalho leve */
               const phraseA=[ /* frase de 4 compassos */
-                [[0,'A',.42,.80],[.5,'g',.14,.40],[.75,'A',.46,.84],[1.5,'M',.30,.68],[2,'M',.40,.70],[2.75,'A',.46,.82],[3.5,'M',.32,.72]],
-                [[0,'A',.42,.78],[.75,'A',.44,.82],[1.25,'g',.13,.40],[1.5,'M',.28,.70],[2.25,'g',.13,.38],[2.75,'A',.44,.84],[3.25,'g',.13,.42],[3.5,'A',.22,.76],[3.75,'g',.14,.50]],
-                [[0,'A',.42,.80],[.5,'g',.14,.40],[.75,'A',.46,.84],[1.5,'M',.30,.68],[2,'M',.40,.70],[2.75,'A',.46,.82],[3.5,'M',.32,.72]],
-                [[0,'A',.42,.80],[.75,'A',.46,.82],[1.5,'M',.30,.68],[2,'A',.22,.80],[2.25,'g',.20,.40],[2.5,'g',.20,.46],[2.75,'A',.22,.82],[3,'g',.20,.42],[3.25,'g',.20,.48],[3.5,'A',.22,.84],[3.75,'g',.20,.54]]
+                'AggAggMgAggAggMg',
+                'AggAggMgAggAgAgg',
+                'AggAggMgAggAggMg',
+                'AggAggAgAgAgAggg'
               ];
-              const hits=phraseA[Pl.pos%4].filter(h=>Math.floor(h[0])===k).map(h=>({b:h[0],kind:h[1],len:h[2],v:h[3]}));
+              const tipo={A:{len:.22,v:.86},M:{len:.20,v:.68},g:{len:.16,v:.38}};
+              const hits=[...phraseA[Pl.pos%4]].map((c,i)=>({b:i/4,kind:c,len:tipo[c].len,v:tipo[c].v})).filter(h=>Math.floor(h.b)===k);
               for(const x of chs){
                 if(x.b>=k&&x.b<k+1&&x.b>0){
                   const sym=shiftChord(x.c,Pl.shift,fl),prev=shiftChord(chordAtBeat(chs,x.b-.001),Pl.shift,fl);
-                  if(sym!=='n'&&sym!==prev&&!hits.some(h=>Math.abs(h.b-x.b)<.035))hits.push({b:x.b,kind:'A',len:.34,v:.78});
+                  if(sym!=='n'&&sym!==prev&&!hits.some(h=>Math.abs(h.b-x.b)<.035))hits.push({b:x.b,kind:'A',len:.22,v:.82});
                 }
               }
               hits.sort((a,b)=>a.b-b.b);
@@ -1224,13 +1225,14 @@ jobs:
           sub("const autoKit=styleDrumKitKey(st);return{piano:f(S.tim.piano,st.piano),",
               "const autoKit=styleDrumKitKey(st);const sanfona=st.forroArrangement&&(!S.tim.piano||/^sf:0:[0-3]$/.test(S.tim.piano));return{piano:sanfona?'accordion-hn':f(S.tim.piano,st.piano),",
               'sanfona padrão no Piseiro')
+          sub("const staticChordBar=isAlunosSong(song)&&", "const staticChordBar=!st.forroArrangement&&isAlunosSong(song)&&", 'levada do Piseiro nas músicas de Alunos')
 
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v136'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v137'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v136'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v137'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
