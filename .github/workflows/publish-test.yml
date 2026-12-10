@@ -1134,7 +1134,7 @@ jobs:
             }
             const source=C.createBufferSource(),gain=C.createGain();
             /* nota curta começa com o fole já aberto; senão só sai o ataque, sem o acorde */
-            const length=Math.max(.08,dur),curta=length<.35,release=curta?Math.min(.03,length*.25):Math.min(.09,length*.35);
+            const length=Math.max(.08,dur),curta=length<.75,release=curta?Math.min(.03,length*.25):Math.min(.09,length*.35);
             const level=.52*Math.max(.02,Math.min(1,vel))*(sample.norm||1);
             source.buffer=sample.buffer;
             source.playbackRate.setValueAtTime(Math.pow(2,(m-sample.midi)/12),t);
@@ -1235,13 +1235,9 @@ jobs:
           sub("const staticChordBar=isAlunosSong(song)&&", "const staticChordBar=!st.forroArrangement&&isAlunosSong(song)&&", 'levada do Piseiro nas músicas de Alunos')
           # ---- Guarânia: sanfona, baixo pela cifra e bongôs ----
           guar_sanfona=r"""}else if(st.guaraniaArrangement){
-              /* Sanfona da Guarânia: balanço ligado, acento no contratempo do 2º tempo. [tempo, duração, força] */
-              const A=[[0,.46,.50],[.5,.44,.60],[1,.44,.46],[1.5,.47,.76],[2,.44,.54],[2.5,.47,.68]],
-                    B=[[0,.94,.62],[1,.46,.48],[1.5,.47,.76],[2,.95,.64]],
-                    C=[[0,.46,.52],[.5,.44,.62],[1,.44,.48],[1.5,.47,.78],[2,.31,.58],[2.333,.31,.64],[2.667,.31,.70]];
-              const bar=[A,B,A,C][Pl.pos%4].slice();
-              if(nB===4)bar.push([3,.46,.50],[3.5,.47,.68]);
-              const hits=bar.filter(h=>h[0]<nB&&Math.floor(h[0])===k);
+              /* Sanfona da Guarânia em 3/4: 1 normal, e curtinho, 2 normal, e curtinho, 3 mais longo. [tempo, duração, força] */
+              const bar=[[0,.42,.72],[.5,.2,.52],[1,.42,.64],[1.5,.2,.54],[2,.92,.74]];
+              const hits=bar.filter(h=>Math.floor(h[0])===k);
               for(const x of chs){
                 if(x.b>0&&x.b>=k&&x.b<k+1&&!hits.some(h=>Math.abs(h[0]-x.b)<.035)&&shiftChord(x.c,Pl.shift,fl)!==shiftChord(chordAtBeat(chs,x.b-.001),Pl.shift,fl))hits.push([x.b,.46,.66]);
               }
@@ -1282,7 +1278,7 @@ jobs:
               /* Baixo do Piseiro"""
           sub("}else if(st.forroArrangement){\n    /* Sanfona do Piseiro", guar_sanfona, 'sanfona da Guarânia')
           sub("}else if(st.forroArrangement){\n    /* Baixo do Piseiro", guar_baixo, 'baixo da Guarânia')
-          sub("if(s.id==='midi_repo_forro_piseiro'){s.g=", "if(s.id==='midi_repo_extra_07'){s.guaraniaArrangement=true;s.piano='accordion-hn';}if(s.id==='midi_repo_forro_piseiro'){s.g=", 'marcar Guarânia')
+          sub("if(s.id==='midi_repo_forro_piseiro'){s.g=", "if(s.id==='midi_repo_extra_07'){s.guaraniaArrangement=true;s.forceMeter=[3,4];s.piano='accordion-hn';}if(s.id==='midi_repo_forro_piseiro'){s.g=", 'marcar Guarânia')
           sub("const sanfona=st.forroArrangement&&", "const sanfona=(st.forroArrangement||st.guaraniaArrangement)&&", 'timbre da Guarânia')
           sub("const staticChordBar=!st.forroArrangement&&", "const staticChordBar=!st.forroArrangement&&!st.guaraniaArrangement&&", 'cifra estática na Guarânia')
           sub("if(hc===prevSym||staticChordBar)continue;", "if(hc===prevSym||staticChordBar||st.guaraniaArrangement)continue;", 'sem piano extra na Guarânia')
@@ -1291,13 +1287,14 @@ jobs:
           sub("!staticChordBar&&!st.chordFollow&&!st.forroArrangement&&", "!staticChordBar&&!st.chordFollow&&!st.forroArrangement&&!st.guaraniaArrangement&&", 'sem acorde de virada na Guarânia')
           # a introdução do MIDI tem compassos sem bateria: a Guarânia usa sempre o compasso principal
           sub("function midiPlaybackBar(st,song,bi){\n", "function midiPlaybackBar(st,song,bi){\n  if(st.guaraniaArrangement)return 0;\n", 'bateria contínua na Guarânia')
+          sub("const chs=resolveChords(song,bi),fl=", "const chs=st.guaraniaArrangement?resolveChords(song,bi).map(x=>x.b>=3?{...x,b:2.5}:x):resolveChords(song,bi),fl=", 'cifra 4/4 cabendo no 3/4 da Guarânia')
 
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v139'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v140'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v139'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v140'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
