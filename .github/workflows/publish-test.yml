@@ -30,7 +30,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p source/jazz-midi source/ritmos-novos source/ritmos-referencia
+          mkdir -p source/jazz-midi source/ritmos-novos source/ritmos-referencia source/assets/soundfonts
+          for f in \
+            "Button Accordion HN A4.flac" "Button Accordion HN A5.flac" \
+            "Button Accordion HN B3.flac" "Button Accordion HN B4.flac" "Button Accordion HN B5.flac" \
+            "Button Accordion HN C5.flac" "Button Accordion HN C6.flac" \
+            "Button Accordion HN D4.flac" "Button Accordion HN D5.flac" "Button Accordion HN D6.flac" \
+            "Button Accordion HN E5.flac" "Button Accordion HN E6.flac" \
+            "Button Accordion HN F#4.flac" "Button Accordion HN F#5.flac" \
+            "Button Accordion HN G4.flac" "Button Accordion HN G5.flac" "Button Accordion HN G6.flac"; do
+            test -s "testrepo/assets/soundfonts/$f"
+            cp "testrepo/assets/soundfonts/$f" source/assets/soundfonts/
+          done
           for f in \
             Jazz_Balada_Vassoura_64bpm.mid \
             Jazz_Rapido_Vassoura_180bpm.mid \
@@ -1059,6 +1070,111 @@ jobs:
           w.write_text(j.replace('lm-v129','lm-v131').replace('c.add(x)',"c.add(new Request(x,{cache:'reload'}))"),encoding='utf-8')
           m=root/'manifest.json';m.write_text(m.read_text(encoding='utf-8').replace('lm-v129','lm-v131'),encoding='utf-8')
           PY
+      - name: Integrar sanfona Button Accordion HN e busca de timbres
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('source')
+          p=root/'index.html'
+          s=p.read_text(encoding='utf-8')
+
+          def sub(old,new,label):
+              global s
+              if s.count(old)!=1:
+                  raise SystemExit('Integração Button Accordion HN: trecho ausente ou duplicado: '+label+' ('+str(s.count(old))+')')
+              s=s.replace(old,new,1)
+
+          # O seletor principal do piano precisa conter o sample, não depender do SF2 externo.
+          old_opt="const OPT_P=[['','Piano (padrão do estilo)'],['piano','Piano'],['epiano','Piano elétrico'],['guitar','Violão / guitarra'],['pad','Pad de cordas']];"
+          new_opt="const OPT_P=[['','Piano (padrão do estilo)'],['piano','Piano'],['epiano','Piano elétrico'],['guitar','Violão / guitarra'],['pad','Pad de cordas'],['accordion-hn','Sanfona Button Accordion HN · samples reais']];"
+          sub(old_opt,new_opt,'lista OPT_P')
+
+          # Carrega os 17 FLACs do próprio aplicativo e transpõe o sample mais próximo.
+          helpers=r"""const ACC_HN_SAMPLES=[['A4',69],['A5',81],['B3',59],['B4',71],['B5',83],['C5',72],['C6',84],['D4',62],['D5',74],['D6',86],['E5',76],['E6',88],['F#4',66],['F#5',78],['G4',67],['G5',79],['G6',91]];
+          let accHnBuffers=null,accHnLoading=null;
+          async function loadAccordionHn(){
+            if(accHnBuffers&&accHnBuffers.length)return true;
+            if(accHnLoading)return accHnLoading;
+            accHnLoading=(async()=>{
+              const C=auInit();
+              const loaded=await Promise.all(ACC_HN_SAMPLES.map(async([note,midi])=>{
+                const file='Button Accordion HN '+note+'.flac';
+                const response=await fetch('./assets/soundfonts/'+encodeURIComponent(file));
+                if(!response.ok)throw new Error(file+' · HTTP '+response.status);
+                const buffer=await C.decodeAudioData(await response.arrayBuffer());
+                return {midi,buffer};
+              }));
+              accHnBuffers=loaded.sort((a,b)=>a.midi-b.midi);
+              return true;
+            })().catch(error=>{
+              console.warn('Button Accordion HN:',error);
+              toast('Não foi possível carregar a sanfona Button Accordion HN. Confira a conexão e tente novamente.',5000);
+              return false;
+            }).finally(()=>{accHnLoading=null;});
+            return accHnLoading;
+          }
+          function playAccordionHn(m,t,dur,vel){
+            if(!accHnBuffers||!accHnBuffers.length)return false;
+            const C=Au.ctx;
+            let sample=accHnBuffers[0],distance=Math.abs(m-sample.midi);
+            for(let i=1;i<accHnBuffers.length;i++){
+              const d=Math.abs(m-accHnBuffers[i].midi);
+              if(d<distance){sample=accHnBuffers[i];distance=d;}
+            }
+            const source=C.createBufferSource(),gain=C.createGain();
+            const length=Math.max(.08,dur),release=Math.min(.09,length*.35);
+            const level=.20*Math.max(.02,Math.min(1,vel));
+            source.buffer=sample.buffer;
+            source.playbackRate.setValueAtTime(Math.pow(2,(m-sample.midi)/12),t);
+            gain.gain.setValueAtTime(.0001,t);
+            gain.gain.linearRampToValueAtTime(level,t+.012);
+            gain.gain.setValueAtTime(level,Math.max(t+.013,t+length-release));
+            gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+            source.connect(gain);gain.connect(Au.piano);
+            source.start(t);
+            try{source.stop(t+length+.02);}catch(e){}
+            return true;
+          }
+          """
+          sub("function pianoNote(m,t,dur,vel,timbre){",helpers+"function pianoNote(m,t,dur,vel,timbre){",'motor de samples')
+          sub("function pianoNote(m,t,dur,vel,timbre){\n  if(typeof timbre==='string'&&timbre.startsWith('sf:'))",
+              "function pianoNote(m,t,dur,vel,timbre){\n  if(timbre==='accordion-hn'){if(playAccordionHn(m,t,dur,vel))return;if(!accHnLoading)loadAccordionHn();timbre='accordion';}\n  if(typeof timbre==='string'&&timbre.startsWith('sf:')",
+              'roteamento do timbre HN')
+
+          # Se o aluno já tinha selecionado a sanfona, carrega os samples ao iniciar o app.
+          sub("async function sfBoot(){SF.booting=true;try{await sfRestore();if(!SF.sf)await sfLoadEmbedded();}finally{SF.booting=false;}}",
+              "async function sfBoot(){SF.booting=true;try{await sfRestore();if(!SF.sf)await sfLoadEmbedded();if(S.tim.piano==='accordion-hn')await loadAccordionHn();}finally{SF.booting=false;}}",
+              'inicialização da sanfona salva')
+
+          # Busca individual em cada seletor (Piano, Baixo e Bateria).
+          sub(".fr label{color:var(--mut);font-weight:600;font-size:12px;letter-spacing:1px;text-transform:uppercase;flex:none;min-width:84px}",
+              ".fr label{color:var(--mut);font-weight:600;font-size:12px;letter-spacing:1px;text-transform:uppercase;flex:none;min-width:84px}\n.instrument-select-wrap{display:flex;align-items:center;gap:7px;flex:1;min-width:0}.instrument-filter{display:flex;align-items:center;gap:5px;flex:0 0 104px;min-width:0;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);color:var(--mut)}.instrument-filter span{font-size:15px}.instrument-filter input{width:100%;min-width:0;padding:9px 0;border:0;background:transparent;color:var(--fg);font:inherit;font-size:12px;outline:none}.instrument-select-wrap select{flex:1;min-width:0;width:0}@media(max-width:420px){.instrument-filter{flex-basis:88px}.instrument-select-wrap{gap:5px}}",
+              'estilo dos campos de busca')
+
+          old_rows="""   '<div class="fr"><label>Piano</label>'+selI('mx-pt',OPT_P,S.tim.piano,'piano')+'</div>'+
+   '<div class="fr"><label>Baixo</label>'+selI('mx-bt',OPT_B,S.tim.bass,'bass')+'</div>'+
+   '<div class="fr"><label>Bateria</label>'+selI('mx-dt',OPT_D,S.tim.kit,'drums')+'</div>'+"""
+          new_rows="""   '<div class="fr instrument-row"><label>Piano</label><div class="instrument-select-wrap"><div class="instrument-filter"><span aria-hidden="true">⌕</span><input id="mx-pt-search" type="text" placeholder="Buscar" aria-label="Buscar timbre de piano"></div>'+selI('mx-pt',OPT_P,S.tim.piano,'piano')+'</div></div>'+
+   '<div class="fr instrument-row"><label>Baixo</label><div class="instrument-select-wrap"><div class="instrument-filter"><span aria-hidden="true">⌕</span><input id="mx-bt-search" type="text" placeholder="Buscar" aria-label="Buscar timbre de baixo"></div>'+selI('mx-bt',OPT_B,S.tim.bass,'bass')+'</div></div>'+
+   '<div class="fr instrument-row"><label>Bateria</label><div class="instrument-select-wrap"><div class="instrument-filter"><span aria-hidden="true">⌕</span><input id="mx-dt-search" type="text" placeholder="Buscar" aria-label="Buscar timbre de bateria"></div>'+selI('mx-dt',OPT_D,S.tim.kit,'drums')+'</div></div>'+"""
+          sub(old_rows,new_rows,'linhas dos seletores')
+
+          old_handlers="""$('#mx-pt',pin).onchange=e=>{S.tim.piano=e.target.value||null;saveSoon();sfSlotLoad('piano',S.tim.piano,true);};$('#mx-bt',pin).onchange=e=>{S.tim.bass=e.target.value||null;saveSoon();sfSlotLoad('bass',S.tim.bass,true);};$('#mx-dt',pin).onchange=e=>{S.tim.kit=e.target.value||null;saveSoon();sfSlotLoad('drums',S.tim.kit,true);};"""
+          new_handlers="""$('#mx-pt',pin).onchange=e=>{S.tim.piano=e.target.value||null;saveSoon();if(S.tim.piano==='accordion-hn'){auInit();Au.ctx.resume();loadAccordionHn().then(ok=>{if(ok){const t=Au.ctx.currentTime+.06;[60,64,67,71].forEach((m,i)=>pianoNote(m,t+i*.02,1.1,.8,'accordion-hn'));}});}else sfSlotLoad('piano',S.tim.piano,true);};$('#mx-bt',pin).onchange=e=>{S.tim.bass=e.target.value||null;saveSoon();sfSlotLoad('bass',S.tim.bass,true);};$('#mx-dt',pin).onchange=e=>{S.tim.kit=e.target.value||null;saveSoon();sfSlotLoad('drums',S.tim.kit,true);};
+          const bindInstrumentSearch=(inputId,selectId)=>{const input=$('#'+inputId,pin),select=$('#'+selectId,pin);if(!input||!select)return;input.oninput=()=>{const q=input.value.trim().toLocaleLowerCase('pt-BR');Array.from(select.options).forEach(o=>{o.hidden=!!q&&!o.selected&&!o.textContent.toLocaleLowerCase('pt-BR').includes(q);});Array.from(select.querySelectorAll('optgroup')).forEach(g=>{g.hidden=!!q&&!Array.from(g.children).some(o=>!o.hidden);});};};
+          bindInstrumentSearch('mx-pt-search','mx-pt');bindInstrumentSearch('mx-bt-search','mx-bt');bindInstrumentSearch('mx-dt-search','mx-dt');"""
+          sub(old_handlers,new_handlers,'eventos dos seletores e busca')
+
+          # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
+          sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
+          if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
+          sw.write_text(j.replace('lm-v131','lm-v132'),encoding='utf-8')
+          manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v132'),encoding='utf-8')
+          p.write_text(s,encoding='utf-8')
+          PY
       - name: Validar JavaScript e arquivos PWA
         working-directory: source
         run: |
@@ -1078,6 +1194,10 @@ jobs:
           for js in /tmp/lm-inline-*.js; do node --check "$js"; done
           test -s index.html
           test -s banco-enxuto.sf2
+          for f in "Button Accordion HN A4.flac" "Button Accordion HN A5.flac" "Button Accordion HN B3.flac" "Button Accordion HN B4.flac" "Button Accordion HN B5.flac" "Button Accordion HN C5.flac" "Button Accordion HN C6.flac" "Button Accordion HN D4.flac" "Button Accordion HN D5.flac" "Button Accordion HN D6.flac" "Button Accordion HN E5.flac" "Button Accordion HN E6.flac" "Button Accordion HN F#4.flac" "Button Accordion HN F#5.flac" "Button Accordion HN G4.flac" "Button Accordion HN G5.flac" "Button Accordion HN G6.flac"; do test -s "assets/soundfonts/$f"; done
+          grep -q "accordion-hn" index.html
+          grep -q "loadAccordionHn" index.html
+          grep -q "mx-pt-search" index.html
           # Garantias: cinco arquivos presentes no site e nenhum Jazz Real baseado em WAV.
           for f in \
             Jazz_Balada_Vassoura_64bpm.mid \
