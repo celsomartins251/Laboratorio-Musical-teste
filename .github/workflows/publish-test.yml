@@ -1154,11 +1154,11 @@ jobs:
               'estilo dos campos de busca')
 
           old_rows="""   '<div class="fr"><label>Piano</label>'+selI('mx-pt',OPT_P,S.tim.piano,'piano')+'</div>'+
-   '<div class="fr"><label>Baixo</label>'+selI('mx-bt',OPT_B,S.tim.bass,'bass')+'</div>'+
-   '<div class="fr"><label>Bateria</label>'+selI('mx-dt',OPT_D,S.tim.kit,'drums')+'</div>'+"""
+          '<div class="fr"><label>Baixo</label>'+selI('mx-bt',OPT_B,S.tim.bass,'bass')+'</div>'+
+          '<div class="fr"><label>Bateria</label>'+selI('mx-dt',OPT_D,S.tim.kit,'drums')+'</div>'+"""
           new_rows="""   '<div class="fr instrument-row"><label>Piano</label><div class="instrument-select-wrap"><div class="instrument-filter"><span aria-hidden="true">⌕</span><input id="mx-pt-search" type="text" placeholder="Buscar" aria-label="Buscar timbre de piano"></div>'+selI('mx-pt',OPT_P,S.tim.piano,'piano')+'</div></div>'+
-   '<div class="fr instrument-row"><label>Baixo</label><div class="instrument-select-wrap"><div class="instrument-filter"><span aria-hidden="true">⌕</span><input id="mx-bt-search" type="text" placeholder="Buscar" aria-label="Buscar timbre de baixo"></div>'+selI('mx-bt',OPT_B,S.tim.bass,'bass')+'</div></div>'+
-   '<div class="fr instrument-row"><label>Bateria</label><div class="instrument-select-wrap"><div class="instrument-filter"><span aria-hidden="true">⌕</span><input id="mx-dt-search" type="text" placeholder="Buscar" aria-label="Buscar timbre de bateria"></div>'+selI('mx-dt',OPT_D,S.tim.kit,'drums')+'</div></div>'+"""
+          '<div class="fr instrument-row"><label>Baixo</label><div class="instrument-select-wrap"><div class="instrument-filter"><span aria-hidden="true">⌕</span><input id="mx-bt-search" type="text" placeholder="Buscar" aria-label="Buscar timbre de baixo"></div>'+selI('mx-bt',OPT_B,S.tim.bass,'bass')+'</div></div>'+
+          '<div class="fr instrument-row"><label>Bateria</label><div class="instrument-select-wrap"><div class="instrument-filter"><span aria-hidden="true">⌕</span><input id="mx-dt-search" type="text" placeholder="Buscar" aria-label="Buscar timbre de bateria"></div>'+selI('mx-dt',OPT_D,S.tim.kit,'drums')+'</div></div>'+"""
           sub(old_rows,new_rows,'linhas dos seletores')
 
           old_handlers="""$('#mx-pt',pin).onchange=e=>{S.tim.piano=e.target.value||null;saveSoon();sfSlotLoad('piano',S.tim.piano,true);};$('#mx-bt',pin).onchange=e=>{S.tim.bass=e.target.value||null;saveSoon();sfSlotLoad('bass',S.tim.bass,true);};$('#mx-dt',pin).onchange=e=>{S.tim.kit=e.target.value||null;saveSoon();sfSlotLoad('drums',S.tim.kit,true);};"""
