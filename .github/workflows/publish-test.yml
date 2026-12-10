@@ -441,6 +441,23 @@ jobs:
           """
           local_helper = """function adaptMidiNoteToChordLocal(ev,chord,st,mb,chs,ratio,barOffset,eventBeat){
             const p=parseChord(chord);if(!p||p.nc||!Number.isFinite(ev.note))return ev.note;
+            // Salsa: a figura do contrabaixo mantém os ataques originais.
+            // A nota intermediária é a quinta do acorde vigente; a última semínima
+            // (beat 3 em 4/4) é a fundamental do acorde que ocupa esse último tempo.
+            if(ev.role==='bass'&&st.id==='midi_repo_salsa'){
+              const q=qInfo(p.q),root=p.bass!=null?p.bass:p.root;
+              const beatInBar=((eventBeat%4)+4)%4;
+              const interval=beatInBar>=3-1e-6?0:(q.fifth??7);
+              const targetPc=mod12(root+interval);
+              let out=null,dist=Infinity;
+              for(let octave=2;octave<=5;octave++){
+                const candidate=targetPc+12*octave;
+                if(candidate<28||candidate>55)continue;
+                const d=Math.abs(candidate-ev.note);
+                if(d<dist){dist=d;out=candidate;}
+              }
+              return out==null?ev.note:out;
+            }
             const trackEvents=(mb||[]).filter(x=>x.role===ev.role&&x.track===ev.track&&Number.isFinite(x.note));
             if(!trackEvents.length)return ev.note;
             let segmentStart=0;
@@ -746,7 +763,7 @@ jobs:
           if s.count(old_load)!=2: raise SystemExit('Carregamento padrão de bateria SF2 mudou; publicação cancelada.')
           s=s.replace(old_load,new_load)
           # Invalida o cache PWA da publicação para entregar a nova configuração.
-          s=s.replace('lm-v119','lm-v127').replace('lm-v122','lm-v127').replace('lm-v123','lm-v127').replace('lm-v110','lm-v113').replace('lm-v113','lm-v114')
+          s=s.replace('lm-v119','lm-v128').replace('lm-v122','lm-v128').replace('lm-v123','lm-v128').replace('lm-v110','lm-v113').replace('lm-v113','lm-v114')
           if "function mixerChannels(){return MCH;}" not in s or "if(sfKit&&sfDrumPlay(inst,sfKit,t,v))return;" not in s:
             raise SystemExit('Validação final da bateria/SF2 falhou.')
           if "mx-brkit" in s or "Levada brasileira original: completa apenas" in s:
@@ -828,7 +845,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v127','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v128','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -838,7 +855,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v127';
+          const VERSAO='lm-v128';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
