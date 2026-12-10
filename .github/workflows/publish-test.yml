@@ -1061,7 +1061,12 @@ jobs:
           # Teclado do MIDI usa o piano escolhido no mixer (antes tocava o 000 por baixo).
           sub("const timbre=st.chordFollow?midiProgramTimbre(ev,st):tm.piano;","const timbre=st.chordFollow&&!(ev.program<8)?midiProgramTimbre(ev,st):tm.piano;",'timbre do teclado')
           # Piano 000 (Grand Piano): volume no nível dos pianos elétricos (cerca de +10 dB).
-          sub("(acousticGrand?1.65:1)","(acousticGrand?5.2:1)",'volume do piano 000')
+          sub("(acousticGrand?1.65:1)","(acousticGrand?6.5:1)",'volume do piano 000')
+          # Piano 000: um pouco mais de sustentação...
+          sub("Math.min(acousticGrand?360:1440","Math.min(acousticGrand?270:1440",'sustentação do piano 000')
+          sub("Math.min(.65,Math.max(.16,tc(z.rel)))","Math.min(.8,Math.max(.28,tc(z.rel)))",'soltura do piano 000')
+          # ...e de brilho (realce suave nos agudos).
+          sub("    node.connect(env);env.connect(rg);node=rg;","    if(acousticGrand){const h=C.createBiquadFilter();h.type='highshelf';h.frequency.value=2200;h.gain.value=4.5;node.connect(h);node=h;}\n    node.connect(env);env.connect(rg);node=rg;",'brilho do piano 000')
           p.write_text(s,encoding='utf-8')
 
           # 8) sw.js: versão nova e pré-cache sem usar cópia velha do navegador.
@@ -1223,9 +1228,9 @@ jobs:
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v134'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v135'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v134'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v135'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
