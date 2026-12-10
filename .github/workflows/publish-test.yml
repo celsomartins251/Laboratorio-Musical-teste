@@ -1171,15 +1171,15 @@ jobs:
           sub("s.forroArrangement=true;s.piano='piano';s.bass='electric'","s.forroArrangement=true;s.piano='accordion-hn';s.bass='electric'",'timbre padrão da sanfona no Piseiro')
 
           # Levada própria de sanfona para Forró/Piseiro: staccato, síncopes e resposta em dois compassos.
-          old_forro_piano="""}else if(st.forroArrangement){
+          old_forro_piano="""  }else if(st.forroArrangement){
               const hc=shiftChord(chordAtBeat(chs,k),Pl.shift,fl),before=k>0?shiftChord(chordAtBeat(chs,k-1),Pl.shift,fl):null;
               if(hc&&hc!=='n'&&(k===0||hc!==before)){
                 let next=nB;for(const x of chs){if(x.b>k&&shiftChord(x.c,Pl.shift,fl)!==hc){next=Math.min(next,x.b);break;}}
                 const hold=Math.max(.12,(next-k)*spb*.94);
                 getVoicing(hc,S.ext).forEach((m,i)=>pianoNote(m,t+i*.003,hold,.68,tm.piano));
               }
-          }else if(EX){"""
-          new_forro_piano="""}else if(st.forroArrangement){
+              }else if(EX){"""
+          new_forro_piano="""  }else if(st.forroArrangement){
               /* Dois compassos alternados: acordes curtos nos apoios e notas agudas sincopadas
                  nas respostas. Cada ataque consulta a cifra no ponto exato, sem congelar o acorde. */
               const phraseA=[
