@@ -1288,13 +1288,18 @@ jobs:
           # a introdução do MIDI tem compassos sem bateria: a Guarânia usa sempre o compasso principal
           sub("function midiPlaybackBar(st,song,bi){\n", "function midiPlaybackBar(st,song,bi){\n  if(st.guaraniaArrangement)return 0;\n", 'bateria contínua na Guarânia')
           sub("const chs=resolveChords(song,bi),fl=", "const chs=st.guaraniaArrangement?resolveChords(song,bi).map(x=>x.b>=3?{...x,b:2.5}:x):resolveChords(song,bi),fl=", 'cifra 4/4 cabendo no 3/4 da Guarânia')
+          # ---- Guarânia e Valsa sempre em 3/4 ----
+          sub("function sigAt(song,i){", "function lmTres(id){const s=STYLES.find(x=>x.id===id);return id==='waltz'||id==='midi_repo_extra_07'||/valsa|waltz|guar[aâ]nia/i.test((s&&s.n)||'');}\nfunction sigAt(song,i){if(lmTres(song.style))return[3,4];", 'compasso 3/4')
+          sub("const sg=b.sig||(i===0?(st.forceMeter||", "const sg=lmTres(song.style)?(i===0?[3,4]:null):b.sig||(i===0?(st.forceMeter||", '3/4 na grade')
+          sub("const chs=st.guaraniaArrangement?", "const chs=lmTres(song.style)?", 'cifra cabendo no 3/4')
+          sub("delete P.song.styleOrig;saveSoon();updateCtrl();pStyle(pin);", "delete P.song.styleOrig;saveSoon();renderChart();updateCtrl();pStyle(pin);", 'redesenhar ao trocar o ritmo')
 
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v140'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v141'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v140'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v141'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
