@@ -1216,7 +1216,6 @@ jobs:
           s=s[:start]+new_forro_piano+s[end:]
 
           # Não inicia o ritmo com a sanfona ainda descarregada: aguarda os samples reais.
-          sub('function togglePlay(){','async function togglePlay(){','inicialização assíncrona da reprodução')
           sub("  if(!startPlayback(P.song,P.startBar))return;",
               "  const activeTone=effTimbre(styleById(P.song.style)).piano;\n  if(activeTone==='accordion-hn'){auInit();Au.ctx.resume();const ready=await loadAccordionHn();if(!ready)return;}\n  if(!startPlayback(P.song,P.startBar))return;",
               'pré-carregamento da sanfona antes do ritmo')
