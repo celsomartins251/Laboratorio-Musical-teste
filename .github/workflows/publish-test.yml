@@ -1047,13 +1047,17 @@ jobs:
           sub("Pl.prevBass=36;Pl.seg=0;","Pl.prevBass=36;Pl.lmBassChord=null;Pl.seg=0;",'reset')
           # Mambo e Forró já atacam o tempo 1: não duplicar.
           sub("const existingBranchAttack=atBeat&&changed&&(","const existingBranchAttack=atBeat&&(changed||k===0&&(st.forroArrangement||st.id==='midi_repo_mambo'))&&(",'duplicado')
+          # Teclado do MIDI usa o piano escolhido no mixer (antes tocava o 000 por baixo).
+          sub("const timbre=st.chordFollow?midiProgramTimbre(ev,st):tm.piano;","const timbre=st.chordFollow&&!(ev.program<8)?midiProgramTimbre(ev,st):tm.piano;",'timbre do teclado')
+          # Piano 000 (Grand Piano): volume no nível dos pianos elétricos (cerca de +10 dB).
+          sub("(acousticGrand?1.65:1)","(acousticGrand?5.2:1)",'volume do piano 000')
           p.write_text(s,encoding='utf-8')
 
           # 8) sw.js: versão nova e pré-cache sem usar cópia velha do navegador.
           w=root/'sw.js';j=w.read_text(encoding='utf-8')
           if 'lm-v129' not in j or 'c.add(x)' not in j: raise SystemExit('sw.js mudou; publicação cancelada.')
-          w.write_text(j.replace('lm-v129','lm-v130').replace('c.add(x)',"c.add(new Request(x,{cache:'reload'}))"),encoding='utf-8')
-          m=root/'manifest.json';m.write_text(m.read_text(encoding='utf-8').replace('lm-v129','lm-v130'),encoding='utf-8')
+          w.write_text(j.replace('lm-v129','lm-v131').replace('c.add(x)',"c.add(new Request(x,{cache:'reload'}))"),encoding='utf-8')
+          m=root/'manifest.json';m.write_text(m.read_text(encoding='utf-8').replace('lm-v129','lm-v131'),encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
         working-directory: source
