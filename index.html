@@ -1076,6 +1076,47 @@ class SanfonaSynth {
     this.vozesAtivas=[];
   }
 }
+const ACC_HN_SAMPLES=[['A4',69],['A5',81],['B3',59],['B4',71],['B5',83],['C5',72],['C6',84],['D4',62],['D5',74],['D6',86],['E5',76],['E6',88],['F#4',66],['F#5',78],['G4',67],['G5',79],['G6',91]];
+let accHnBuffers=null,accHnLoading=null;
+async function loadAccordionHn(){
+  if(accHnBuffers&&accHnBuffers.length)return true;
+  if(accHnLoading)return accHnLoading;
+  accHnLoading=(async()=>{
+    const C=auInit(),loaded=[];
+    await Promise.all(ACC_HN_SAMPLES.map(async ([note,midi])=>{
+      const file='Button Accordion HN '+note+'.flac';
+      const url='./assets/soundfonts/'+encodeURIComponent(file);
+      const response=await fetch(url);
+      if(!response.ok)throw new Error('Não foi possível carregar '+file+' (HTTP '+response.status+').');
+      const buffer=await C.decodeAudioData(await response.arrayBuffer());
+      loaded.push({midi,buffer});
+    }));
+    accHnBuffers=loaded.sort((a,b)=>a.midi-b.midi);
+    return true;
+  })().catch(error=>{
+    console.warn('Button Accordion HN:',error);
+    toast('Não foi possível carregar a sanfona Button Accordion HN. Confira a conexão e tente novamente.',5000);
+    return false;
+  }).finally(()=>{accHnLoading=null;});
+  return accHnLoading;
+}
+function playAccordionHn(m,t,dur,vel){
+  if(!accHnBuffers||!accHnBuffers.length)return false;
+  const C=Au.ctx;
+  let sample=accHnBuffers[0],distance=Math.abs(m-sample.midi);
+  for(let i=1;i<accHnBuffers.length;i++){const d=Math.abs(m-accHnBuffers[i].midi);if(d<distance){sample=accHnBuffers[i];distance=d;}}
+  const source=C.createBufferSource(),gain=C.createGain(),length=Math.max(.08,dur),release=Math.min(.09,length*.35),level=.20*Math.max(.02,Math.min(1,vel));
+  source.buffer=sample.buffer;
+  source.playbackRate.setValueAtTime(Math.pow(2,(m-sample.midi)/12),t);
+  gain.gain.setValueAtTime(.0001,t);
+  gain.gain.linearRampToValueAtTime(level,t+.012);
+  gain.gain.setValueAtTime(level,Math.max(t+.013,t+length-release));
+  gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+  source.connect(gain);gain.connect(Au.piano);
+  source.start(t);
+  try{source.stop(t+length+.02);}catch(e){}
+  return true;
+}
 let sanfonaSynth=null,sanfonaSynth2=null;
 function getSanfonaSynth(){
   if(!Au.ctx)return null;
@@ -1089,6 +1130,7 @@ function getSanfonaSynth2(){
 }
 /* ---- piano / harmonia ---- */
 function pianoNote(m,t,dur,vel,timbre){
+  if(timbre==='accordion-hn'){if(playAccordionHn(m,t,dur,vel))return;const fallback=getSanfonaSynth();if(fallback){fallback.tocarNota(m,dur,vel,t);return;}timbre='piano';}
   if(timbre==='accordion'||timbre==='accordion2'){
     const synth=timbre==='accordion2'?getSanfonaSynth2():getSanfonaSynth();
     if(synth){synth.tocarNota(m,dur,vel,t);return;}timbre='piano';
@@ -1516,14 +1558,14 @@ async function sfLoadEmbedded(){
     return true;
   }catch(e){console.warn('SF2 do app',e);sfStatus('Banco de sons não baixado. Conecte à internet e reabra o app.');if(first)toast('Não foi possível baixar o banco de sons. Conecte à internet e reabra o app.',5000);return false;}
 }
-async function sfBoot(){SF.booting=true;try{await sfRestore();if(!SF.sf)await sfLoadEmbedded();}finally{SF.booting=false;}}
+async function sfBoot(){SF.booting=true;try{await sfRestore();if(!SF.sf)await sfLoadEmbedded();if(S.tim.piano==='accordion-hn')await loadAccordionHn();}finally{SF.booting=false;}}
 function sfOptGroups(slot,cur){
   const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const pad=n=>String(n).padStart(3,'0'),opt=(p,prefix)=>{const k=prefix+p.bank+':'+p.prog;return'<option value="'+k+'"'+(k===cur?' selected':'')+'>'+(p.bank===0?'':p.bank+':')+pad(p.prog)+' '+esc(p.name)+'</option>';};
   const main=SF.sf,mainList=main?main.presets.filter(p=>(slot==='drums'?p.bank===128:p.bank!==128)&&!(slot==='piano'&&/accordion|acordeon|sanfona/i.test(p.name))):[];
   const suggested=mainList.filter(p=>slot==='piano'?p.bank===0&&(p.prog<8||(p.prog>=24&&p.prog<32)||(p.prog>=16&&p.prog<21)||(p.prog>=88&&p.prog<96)):slot==='bass'?p.bank===0&&p.prog>=32&&p.prog<40:false);
   const other=mainList.filter(p=>!suggested.includes(p));
-  let out=slot==='piano'?'<optgroup label="Sintetizador"><option value="accordion"'+(cur==='accordion'?' selected':'')+'>Sanfona 1 · com oitava grave</option><option value="accordion2"'+(cur==='accordion2'?' selected':'')+'>Sanfona 2 · sem oitava grave</option></optgroup>':'';
+  let out=slot==='piano'?'<optgroup label="Sanfona"><option value="accordion"'+(cur==='accordion'?' selected':'')+'>Sanfona 1 · sintetizada com oitava grave</option><option value="accordion2"'+(cur==='accordion2'?' selected':'')+'>Sanfona 2 · sintetizada sem oitava grave</option><option value="accordion-hn"'+(cur==='accordion-hn'?' selected':'')+'>Button Accordion HN · samples reais</option></optgroup>':'';
   if(suggested.length)out+='<optgroup label="SF2 · sugeridos">'+suggested.map(p=>opt(p,'sf:')).join('')+'</optgroup>';
   if(other.length)out+='<optgroup label="SF2 · '+(slot==='drums'?'kits':'todos os timbres')+'">'+other.map(p=>opt(p,'sf:')).join('')+'</optgroup>';
   if(cur&&cur.startsWith('sf:')&&!main)out+='<optgroup label="SoundFont"><option value="'+cur+'" selected>SF2 não carregado — escolha o arquivo</option></optgroup>';
@@ -2550,7 +2592,7 @@ function pMix(pin){
   $$('.mb[data-m]',pin).forEach(b=>b.onclick=()=>{S.mute[b.dataset.m]=S.mute[b.dataset.m]?0:1;applyMix();refreshMS();saveSoon();});
   $$('.mb[data-s]',pin).forEach(b=>b.onclick=()=>{S.solo=S.solo===b.dataset.s?null:b.dataset.s;applyMix();refreshMS();saveSoon();});
   mixMeters();
-  $('#mx-pt',pin).onchange=e=>{S.tim.piano=e.target.value||null;saveSoon();if(S.tim.piano==='accordion'||S.tim.piano==='accordion2'){auInit();Au.ctx.resume();const t=Au.ctx.currentTime+.06;[48,52,55,58].forEach((m,i)=>pianoNote(m,t+i*.004,.9,.8,S.tim.piano));}else sfSlotLoad('piano',S.tim.piano,true);};$('#mx-bt',pin).onchange=e=>{S.tim.bass=e.target.value||null;saveSoon();sfSlotLoad('bass',S.tim.bass,true);};$('#mx-dt',pin).onchange=e=>{S.tim.kit=e.target.value||null;saveSoon();sfSlotLoad('drums',S.tim.kit,true);};
+  $('#mx-pt',pin).onchange=e=>{S.tim.piano=e.target.value||null;saveSoon();if(S.tim.piano==='accordion'||S.tim.piano==='accordion2'){auInit();Au.ctx.resume();const t=Au.ctx.currentTime+.06;[48,52,55,58].forEach((m,i)=>pianoNote(m,t+i*.004,.9,.8,S.tim.piano));}else if(S.tim.piano==='accordion-hn'){auInit();Au.ctx.resume();loadAccordionHn().then(ok=>{if(ok){const t=Au.ctx.currentTime+.06;[69,72,76,79].forEach((m,i)=>pianoNote(m,t+i*.004,.9,.8,'accordion-hn'));}});}else sfSlotLoad('piano',S.tim.piano,true);};$('#mx-bt',pin).onchange=e=>{S.tim.bass=e.target.value||null;saveSoon();sfSlotLoad('bass',S.tim.bass,true);};$('#mx-dt',pin).onchange=e=>{S.tim.kit=e.target.value||null;saveSoon();sfSlotLoad('drums',S.tim.kit,true);};
   $('#sf-pick',pin).onclick=()=>$('#sf-in',pin).click();
   $('#sf-download',pin).onclick=()=>{const a=document.createElement('a');a.href=SF_URL;a.download='banco-enxuto.sf2';document.body.appendChild(a);a.click();a.remove();};
   $('#sf-in',pin).onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
