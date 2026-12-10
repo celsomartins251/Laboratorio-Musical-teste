@@ -1140,7 +1140,7 @@ jobs:
           """
           sub("function pianoNote(m,t,dur,vel,timbre){",helpers+"function pianoNote(m,t,dur,vel,timbre){",'motor de samples')
           sub("function pianoNote(m,t,dur,vel,timbre){\n  if(typeof timbre==='string'&&timbre.startsWith('sf:'))",
-              "function pianoNote(m,t,dur,vel,timbre){\n  if(timbre==='accordion-hn'){if(playAccordionHn(m,t,dur,vel))return;if(!accHnLoading)loadAccordionHn();timbre='accordion';}\n  if(typeof timbre==='string'&&timbre.startsWith('sf:')",
+              "function pianoNote(m,t,dur,vel,timbre){\n  if(timbre==='accordion-hn'){if(playAccordionHn(m,t,dur,vel))return;if(!accHnLoading)loadAccordionHn();timbre='accordion';}\n  if(typeof timbre==='string'&&timbre.startsWith('sf:'))",
               'roteamento do timbre HN')
 
           # Se o aluno já tinha selecionado a sanfona, carrega os samples ao iniciar o app.
