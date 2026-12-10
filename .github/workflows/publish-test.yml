@@ -1177,43 +1177,38 @@ jobs:
 
           # Troca somente o acompanhamento harmônico do Forró/Piseiro; bateria e baixo ficam intactos.
           new_forro_piano="""}else if(st.forroArrangement){
-              /* Frase de dois compassos alternados: staccato, contratempo e resposta aguda.
-                 Cada ataque consulta a cifra no instante exato, respeitando as trocas de acorde. */
-              const phraseA=[
-                {b:0,kind:'chord',len:.34,v:.78},{b:.75,kind:'top',len:.20,v:.62},
-                {b:1.5,kind:'chord',len:.28,v:.72},{b:2.5,kind:'chord',len:.32,v:.76},
-                {b:3.25,kind:'top',len:.18,v:.60},{b:3.75,kind:'top',len:.16,v:.68}
+              /* Sanfona do Piseiro: célula 3-3-2 (junto da caixa e do bumbo), respostas leves de fole
+                 e resfolego no 4º compasso. [tempo, tipo, duração, força] A=acento M=médio g=toque de fole */
+              const phraseA=[ /* frase de 4 compassos */
+                [[0,'A',.42,.80],[.5,'g',.14,.40],[.75,'A',.46,.84],[1.5,'M',.30,.68],[2,'M',.40,.70],[2.75,'A',.46,.82],[3.5,'M',.32,.72]],
+                [[0,'A',.42,.78],[.75,'A',.44,.82],[1.25,'g',.13,.40],[1.5,'M',.28,.70],[2.25,'g',.13,.38],[2.75,'A',.44,.84],[3.25,'g',.13,.42],[3.5,'A',.22,.76],[3.75,'g',.14,.50]],
+                [[0,'A',.42,.80],[.5,'g',.14,.40],[.75,'A',.46,.84],[1.5,'M',.30,.68],[2,'M',.40,.70],[2.75,'A',.46,.82],[3.5,'M',.32,.72]],
+                [[0,'A',.42,.80],[.75,'A',.46,.82],[1.5,'M',.30,.68],[2,'A',.22,.80],[2.25,'g',.20,.40],[2.5,'g',.20,.46],[2.75,'A',.22,.82],[3,'g',.20,.42],[3.25,'g',.20,.48],[3.5,'A',.22,.84],[3.75,'g',.20,.54]]
               ];
-              const phraseB=[
-                {b:0,kind:'chord',len:.32,v:.78},{b:.5,kind:'top',len:.18,v:.58},
-                {b:1.25,kind:'top',len:.18,v:.64},{b:2,kind:'chord',len:.34,v:.78},
-                {b:2.75,kind:'top',len:.18,v:.62},{b:3.5,kind:'chord',len:.25,v:.72},
-                {b:3.75,kind:'top',len:.14,v:.66}
-              ];
-              const hits=(Pl.pos%2===0?phraseA:phraseB).filter(h=>Math.floor(h.b)===k).map(h=>({...h}));
+              const hits=phraseA[Pl.pos%4].filter(h=>Math.floor(h[0])===k).map(h=>({b:h[0],kind:h[1],len:h[2],v:h[3]}));
               for(const x of chs){
                 if(x.b>=k&&x.b<k+1&&x.b>0){
                   const sym=shiftChord(x.c,Pl.shift,fl),prev=shiftChord(chordAtBeat(chs,x.b-.001),Pl.shift,fl);
-                  if(sym!=='n'&&sym!==prev&&!hits.some(h=>Math.abs(h.b-x.b)<.035))
-                    hits.push({b:x.b,kind:'chord',len:.28,v:.76});
+                  if(sym!=='n'&&sym!==prev&&!hits.some(h=>Math.abs(h.b-x.b)<.035))hits.push({b:x.b,kind:'A',len:.34,v:.78});
                 }
               }
               hits.sort((a,b)=>a.b-b.b);
+              const solta=n=>(Pl.rnd()-.5)*n; /* variação humana */
               for(const hit of hits){
                 const hc=shiftChord(chordAtBeat(chs,hit.b),Pl.shift,fl);
                 if(!hc||hc==='n')continue;
-                const vo=getVoicing(hc,S.ext);
-                const nextHit=hits.find(h=>h.b>hit.b+.001);
-                const gap=nextHit?nextHit.b-hit.b:nB-hit.b;
-                const dur=Math.max(.055,Math.min(hit.len,gap*.82,chordLimitBeats(hit.b)*.86)*spb);
-                const at=t+(hit.b-k)*spb;
-                if(hit.kind==='chord'){
-                  vo.forEach((m,i)=>pianoNote(m,at+i*.004,dur,hit.v,tm.piano));
-                }else if(vo.length){
-                  const top=vo[vo.length-1]+12;
-                  pianoNote(top,at,dur,hit.v,tm.piano);
-                  if(hit.v>.65&&vo.length>1)pianoNote(vo[vo.length-2]+12,at+.012,dur*.82,hit.v*.72,tm.piano);
-                }
+                /* três vozes na região da sanfona */
+                let vo=[...new Set(getVoicing(hc,S.ext).map(m=>m<57?m+12:m))].sort((a,b)=>a-b).slice(0,3);
+                const pc=parseChord(hc);if(vo.length&&vo.length<3&&pc&&!pc.nc)vo=[...vo,nearestPc(pc.root,vo[vo.length-1]+4,60,76)].sort((a,b)=>a-b);
+                if(!vo.length)continue;
+                const notes=hit.kind==='g'?vo.slice(-2):vo;
+                /* tempo 1 e trocas de acorde ficam firmes; a síncope puxa um pouco à frente */
+                const firme=hit.b<.001||Math.abs(hit.b-2)<.001;
+                const desvio=firme?solta(.006):solta(.018)-(Math.abs(hit.b%2-.75)<.001?.007:0);
+                const at=Math.max(t-.008,t+(hit.b-k)*spb+desvio);
+                const dur=Math.max(.06,Math.min(hit.len*(1+solta(.18)),chordLimitBeats(hit.b)*.92)*spb);
+                const vel=Math.max(.2,Math.min(.95,hit.v+solta(.12)));
+                notes.forEach((m,i)=>pianoNote(m,at+i*(.003+Pl.rnd()*.005),dur,vel*(i===notes.length-1?1:.9),tm.piano));
               }
           }else if(EX){"""
           start=s.index("}else if(st.forroArrangement){")
@@ -1225,12 +1220,17 @@ jobs:
               "  const activeTone=effTimbre(styleById(P.song.style)).piano;\n  if(activeTone==='accordion-hn'){auInit();Au.ctx.resume();const ready=await loadAccordionHn();if(!ready)return;}\n  if(!startPlayback(P.song,P.startBar))return;",
               'pré-carregamento da sanfona antes do ritmo')
 
+          # No Piseiro, o piano acústico automático do app não substitui a sanfona.
+          sub("const autoKit=styleDrumKitKey(st);return{piano:f(S.tim.piano,st.piano),",
+              "const autoKit=styleDrumKitKey(st);const sanfona=st.forroArrangement&&(!S.tim.piano||/^sf:0:[0-3]$/.test(S.tim.piano));return{piano:sanfona?'accordion-hn':f(S.tim.piano,st.piano),",
+              'sanfona padrão no Piseiro')
+
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v135'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v136'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v135'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v136'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
@@ -1256,7 +1256,6 @@ jobs:
           grep -q "accordion-hn" index.html
           grep -q "loadAccordionHn" index.html
           grep -q "phraseA" index.html
-          grep -q "phraseB" index.html
           grep -q "const level=.52" index.html
           grep -q "activeTone==='accordion-hn'" index.html
           grep -q "s.piano='accordion-hn'" index.html
