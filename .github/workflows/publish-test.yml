@@ -1167,12 +1167,68 @@ jobs:
           bindInstrumentSearch('mx-pt-search','mx-pt');bindInstrumentSearch('mx-bt-search','mx-bt');bindInstrumentSearch('mx-dt-search','mx-dt');"""
           sub(old_handlers,new_handlers,'eventos dos seletores e busca')
 
+          # Define a sanfona HN como timbre padrão do Forró/Piseiro.
+          sub("s.forroArrangement=true;s.piano='piano';s.bass='electric'","s.forroArrangement=true;s.piano='accordion-hn';s.bass='electric'",'timbre padrão da sanfona no Piseiro')
+
+          # Levada própria de sanfona para Forró/Piseiro: staccato, síncopes e resposta em dois compassos.
+          old_forro_piano="""}else if(st.forroArrangement){
+              const hc=shiftChord(chordAtBeat(chs,k),Pl.shift,fl),before=k>0?shiftChord(chordAtBeat(chs,k-1),Pl.shift,fl):null;
+              if(hc&&hc!=='n'&&(k===0||hc!==before)){
+                let next=nB;for(const x of chs){if(x.b>k&&shiftChord(x.c,Pl.shift,fl)!==hc){next=Math.min(next,x.b);break;}}
+                const hold=Math.max(.12,(next-k)*spb*.94);
+                getVoicing(hc,S.ext).forEach((m,i)=>pianoNote(m,t+i*.003,hold,.68,tm.piano));
+              }
+          }else if(EX){"""
+          new_forro_piano="""}else if(st.forroArrangement){
+              /* Dois compassos alternados: acordes curtos nos apoios e notas agudas sincopadas
+                 nas respostas. Cada ataque consulta a cifra no ponto exato, sem congelar o acorde. */
+              const phraseA=[
+                {b:0,kind:'chord',len:.34,v:.78},{b:.75,kind:'top',len:.20,v:.62},
+                {b:1.5,kind:'chord',len:.28,v:.72},{b:2.5,kind:'chord',len:.32,v:.76},
+                {b:3.25,kind:'top',len:.18,v:.60},{b:3.75,kind:'top',len:.16,v:.68}
+              ];
+              const phraseB=[
+                {b:0,kind:'chord',len:.32,v:.78},{b:.5,kind:'top',len:.18,v:.58},
+                {b:1.25,kind:'top',len:.18,v:.64},{b:2,kind:'chord',len:.34,v:.78},
+                {b:2.75,kind:'top',len:.18,v:.62},{b:3.5,kind:'chord',len:.25,v:.72},
+                {b:3.75,kind:'top',len:.14,v:.66}
+              ];
+              const hits=(Pl.pos%2===0?phraseA:phraseB).filter(h=>Math.floor(h.b)===k).map(h=>({...h}));
+              for(const x of chs){
+                if(x.b>=k&&x.b<k+1&&x.b>0){
+                  const sym=shiftChord(x.c,Pl.shift,fl),prev=shiftChord(chordAtBeat(chs,x.b-.001),Pl.shift,fl);
+                  if(sym!=='n'&&sym!==prev&&!hits.some(h=>Math.abs(h.b-x.b)<.035))
+                    hits.push({b:x.b,kind:'chord',len:.28,v:.76});
+                }
+              }
+              hits.sort((a,b)=>a.b-b.b);
+              for(const hit of hits){
+                const hc=shiftChord(chordAtBeat(chs,hit.b),Pl.shift,fl);
+                if(!hc||hc==='n')continue;
+                const vo=getVoicing(hc,S.ext);
+                const nextHit=hits.find(h=>h.b>hit.b+.001);
+                const gap=nextHit?nextHit.b-hit.b:nB-hit.b;
+                const dur=Math.max(.055,Math.min(hit.len,gap*.82,chordLimitBeats(hit.b)*.86)*spb);
+                const at=t+(hit.b-k)*spb;
+                if(hit.kind==='chord'){
+                  vo.forEach((m,i)=>pianoNote(m,at+i*.004,dur,hit.v,tm.piano));
+                }else if(vo.length){
+                  const top=vo[vo.length-1]+12;
+                  pianoNote(top,at,dur,hit.v,tm.piano);
+                  if(hit.v>.65&&vo.length>1)pianoNote(vo[vo.length-2]+12,at+.012,dur*.82,hit.v*.72,tm.piano);
+                }
+              }
+          }else if(EX){"""
+          if old_forro_piano not in s: raise SystemExit('Trecho de acompanhamento do Forró/Piseiro não encontrado.')
+          if s.count(old_forro_piano)!=1: raise SystemExit('Trecho de acompanhamento duplicado.')
+          s=s.replace(old_forro_piano,new_forro_piano,1)
+
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v132'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v133'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v132'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v133'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
@@ -1197,6 +1253,9 @@ jobs:
           for f in "Button Accordion HN A4.flac" "Button Accordion HN A5.flac" "Button Accordion HN B3.flac" "Button Accordion HN B4.flac" "Button Accordion HN B5.flac" "Button Accordion HN C5.flac" "Button Accordion HN C6.flac" "Button Accordion HN D4.flac" "Button Accordion HN D5.flac" "Button Accordion HN D6.flac" "Button Accordion HN E5.flac" "Button Accordion HN E6.flac" "Button Accordion HN F#4.flac" "Button Accordion HN F#5.flac" "Button Accordion HN G4.flac" "Button Accordion HN G5.flac" "Button Accordion HN G6.flac"; do test -s "assets/soundfonts/$f"; done
           grep -q "accordion-hn" index.html
           grep -q "loadAccordionHn" index.html
+          grep -q "phraseA" index.html
+          grep -q "phraseB" index.html
+          grep -q "s.piano='accordion-hn'" index.html
           grep -q "mx-pt-search" index.html
           # Garantias: cinco arquivos presentes no site e nenhum Jazz Real baseado em WAV.
           for f in \
