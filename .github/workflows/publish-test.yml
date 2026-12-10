@@ -1178,7 +1178,7 @@ jobs:
                 const hold=Math.max(.12,(next-k)*spb*.94);
                 getVoicing(hc,S.ext).forEach((m,i)=>pianoNote(m,t+i*.003,hold,.68,tm.piano));
               }
-              }else if(EX){"""
+            }else if(EX){"""
           new_forro_piano="""  }else if(st.forroArrangement){
               /* Dois compassos alternados: acordes curtos nos apoios e notas agudas sincopadas
                  nas respostas. Cada ataque consulta a cifra no ponto exato, sem congelar o acorde. */
@@ -1218,7 +1218,7 @@ jobs:
                   if(hit.v>.65&&vo.length>1)pianoNote(vo[vo.length-2]+12,at+.012,dur*.82,hit.v*.72,tm.piano);
                 }
               }
-          }else if(EX){"""
+            }else if(EX){"""
           if old_forro_piano not in s: raise SystemExit('Trecho de acompanhamento do Forró/Piseiro não encontrado.')
           if s.count(old_forro_piano)!=1: raise SystemExit('Trecho de acompanhamento duplicado.')
           s=s.replace(old_forro_piano,new_forro_piano,1)
