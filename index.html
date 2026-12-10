@@ -1565,7 +1565,7 @@ function sfOptGroups(slot,cur){
   const main=SF.sf,mainList=main?main.presets.filter(p=>(slot==='drums'?p.bank===128:p.bank!==128)&&!(slot==='piano'&&/accordion|acordeon|sanfona/i.test(p.name))):[];
   const suggested=mainList.filter(p=>slot==='piano'?p.bank===0&&(p.prog<8||(p.prog>=24&&p.prog<32)||(p.prog>=16&&p.prog<21)||(p.prog>=88&&p.prog<96)):slot==='bass'?p.bank===0&&p.prog>=32&&p.prog<40:false);
   const other=mainList.filter(p=>!suggested.includes(p));
-  let out=slot==='piano'?'<optgroup label="Sanfona"><option value="accordion"'+(cur==='accordion'?' selected':'')+'>Sanfona 1 · sintetizada com oitava grave</option><option value="accordion2"'+(cur==='accordion2'?' selected':'')+'>Sanfona 2 · sintetizada sem oitava grave</option><option value="accordion-hn"'+(cur==='accordion-hn'?' selected':'')+'>Button Accordion HN · samples reais</option></optgroup>':'';
+  let out=slot==='piano'?'<optgroup label="Sanfona"><option value="accordion"'+(cur==='accordion'?' selected':'')+'>Sanfona 1 · sintetizada com oitava grave</option><option value="accordion2"'+(cur==='accordion2'?' selected':'')+'>Sanfona 2 · sintetizada sem oitava grave</option></optgroup>':'';
   if(suggested.length)out+='<optgroup label="SF2 · sugeridos">'+suggested.map(p=>opt(p,'sf:')).join('')+'</optgroup>';
   if(other.length)out+='<optgroup label="SF2 · '+(slot==='drums'?'kits':'todos os timbres')+'">'+other.map(p=>opt(p,'sf:')).join('')+'</optgroup>';
   if(cur&&cur.startsWith('sf:')&&!main)out+='<optgroup label="SoundFont"><option value="'+cur+'" selected>SF2 não carregado — escolha o arquivo</option></optgroup>';
@@ -2528,7 +2528,7 @@ function pPrac(pin){
   $('#pp-1',pin).oninput=e=>{S.pracTempo=+e.target.value;$('#pp-1v',pin).textContent=TXT_T[S.pracTempo];saveSoon();};
   $('#pp-2',pin).oninput=e=>{S.pracTrans=+e.target.value;$('#pp-2v',pin).textContent=TXT_X[S.pracTrans];saveSoon();};
 }
-const OPT_P=[['','Piano (padrão do estilo)'],['piano','Piano'],['epiano','Piano elétrico'],['guitar','Violão / guitarra'],['pad','Pad de cordas']];
+const OPT_P=[['','Piano (padrão do estilo)'],['piano','Piano'],['epiano','Piano elétrico'],['guitar','Violão / guitarra'],['pad','Pad de cordas'],['accordion-hn','Sanfona Button Accordion HN · samples reais']];
 const OPT_B=[['','Baixo (padrão do estilo)'],['acoustic','Baixo acústico'],['electric','Baixo elétrico'],['synth','Baixo sintetizado']];
 const OPT_D=[['','Bateria (padrão do estilo)'],['kit','Bateria'],['brush','Vassourinhas'],['none','Sem bateria']];
 let mixRaf=0;
