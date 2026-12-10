@@ -115,6 +115,42 @@ jobs:
           for old,new in static_patch:
             if old not in s: raise SystemExit('Correção de acorde estático não encontrou: '+old[:70])
             s=s.replace(old,new,1)
+
+          # Salsa: transcrição da figura da partitura enviada.
+          # Em cada compasso 4/4: pausa pontuada inicial, nota ligada no tempo 2&,
+          # e última semínima no tempo 4, que assume o acorde vigente nesse tempo.
+          old_salsa_bass="""  if(st.id==='midi_repo_choro'){
+    /* Choro em 2/4: fundamental no primeiro tempo e quinta no segundo. */"""
+          new_salsa_bass="""  if(st.id==='midi_repo_salsa'){
+    /* Transcrição do groove da partitura: pausa inicial de 1,5 tempos,
+       nota ligada de 1,5 tempos e última semínima no tempo 4.
+       A última nota segue o acorde que entra no último tempo do compasso. */
+    evs=[];
+    const scoreHits=[
+      {beat:1.5,degree:'fifth',len:1.5,v:.90},
+      {beat:3,degree:'root',len:1,v:.94}
+    ];
+    for(const hit of scoreHits){
+      if(Math.floor(hit.beat)!==k)continue;
+      const hc=parseChord(shiftChord(chordAtBeat(chs,hit.beat),Pl.shift,fl));
+      if(!hc||hc.nc)continue;
+      const q=qInfo(hc.q),root=hc.bass!=null?hc.bass:hc.root;
+      const pc=mod12(root+(hit.degree==='fifth'?(q.fifth??7):0));
+      const near=nearestPc(pc,Pl.prevBass,31,43);
+      evs.push({off:hit.beat-k,m:near,len:hit.len,v:hit.v});
+    }
+  }else if(st.id==='midi_repo_choro'){
+    /* Choro em 2/4: fundamental no primeiro tempo e quinta no segundo. */"""
+          if old_salsa_bass not in s: raise SystemExit('Bloco de baixo do Choro não encontrado para inserir a transcrição da Salsa.')
+          s=s.replace(old_salsa_bass,new_salsa_bass,1)
+          old_salsa_midi="""else if(ev.role==='bass')bassNote(ev.note,at,dur,vel,tm.bass);else pianoNote(ev.note,at,dur,vel,tm.piano);"""
+          new_salsa_midi="""else if(ev.role==='bass'&&st.id!=='midi_repo_salsa')bassNote(ev.note,at,dur,vel,tm.bass);else if(ev.role==='piano')pianoNote(ev.note,at,dur,vel,tm.piano);"""
+          if old_salsa_midi not in s: raise SystemExit('Ramo de reprodução do baixo MIDI não encontrado.')
+          s=s.replace(old_salsa_midi,new_salsa_midi,1)
+          old_salsa_fallback="""if(!hasBass)bassNote(nearestPc(cp.bass!=null?cp.bass:cp.root,36,31,42),t,hold,.78,tm.bass);"""
+          new_salsa_fallback="""if(!hasBass&&st.id!=='midi_repo_salsa')bassNote(nearestPc(cp.bass!=null?cp.bass:cp.root,36,31,42),t,hold,.78,tm.bass);"""
+          if old_salsa_fallback not in s: raise SystemExit('Fallback de baixo MIDI não encontrado.')
+          s=s.replace(old_salsa_fallback,new_salsa_fallback,1)
           # Limita a duração do acorde MIDI de reserva até a próxima mudança de cifra.\n          old_hold="hold=Math.max(.12,nB*spb*.94);if(!hasPiano)getVoicing(cur,S.ext).forEach((m,i)=>pianoNote(m,t+i*.003,hold,.68,tm.piano));"\n          new_hold="hold=Math.max(.12,chordLimitBeats(k)*spb*.94);if(!hasPiano)getVoicing(cur,S.ext).forEach((m,i)=>pianoNote(m,t+i*.003,hold,.68,tm.piano));"\n          if old_hold not in s: raise SystemExit('Duração do acorde MIDI de reserva não encontrada.')\n          s=s.replace(old_hold,new_hold,1)\n          # Não gera acordes/baixo de reserva nas novas levadas: só toca os eventos presentes no MIDI.
           old_synth="if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!staticChordBar&&!st.forroArrangement&&st.id!=='midi_repo_choro')"
           new_synth="if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!staticChordBar&&!st.chordFollow&&!st.forroArrangement&&st.id!=='midi_repo_choro')"
@@ -763,7 +799,7 @@ jobs:
           if s.count(old_load)!=2: raise SystemExit('Carregamento padrão de bateria SF2 mudou; publicação cancelada.')
           s=s.replace(old_load,new_load)
           # Invalida o cache PWA da publicação para entregar a nova configuração.
-          s=s.replace('lm-v119','lm-v128').replace('lm-v122','lm-v128').replace('lm-v123','lm-v128').replace('lm-v110','lm-v113').replace('lm-v113','lm-v114')
+          s=s.replace('lm-v119','lm-v129').replace('lm-v122','lm-v129').replace('lm-v123','lm-v129').replace('lm-v110','lm-v113').replace('lm-v113','lm-v114')
           if "function mixerChannels(){return MCH;}" not in s or "if(sfKit&&sfDrumPlay(inst,sfKit,t,v))return;" not in s:
             raise SystemExit('Validação final da bateria/SF2 falhou.')
           if "mx-brkit" in s or "Levada brasileira original: completa apenas" in s:
@@ -845,7 +881,7 @@ jobs:
           manifest={
             'name':'Laboratório Musical Celso Martins','short_name':'Lab. Musical',
             'description':'Laboratório Musical com banco de sons embutido','lang':'pt-BR',
-            'start_url':'./?v=lm-v128','scope':'./','display':'standalone',
+            'start_url':'./?v=lm-v129','scope':'./','display':'standalone',
             'orientation':'any','background_color':'#000000','theme_color':'#000000',
             'icons':[
               {'src':'./icon-192.png','sizes':'192x192','type':'image/png','purpose':'any'},
@@ -855,7 +891,7 @@ jobs:
           (root/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')
           files=['./'+x.relative_to(root).as_posix() for x in sorted(root.rglob('*')) if x.is_file() and x.name not in ('sw.js','banco-enxuto.sf2')]
           sw="""/* Service worker Laboratório Musical — cache compatível com subpastas do GitHub Pages. */
-          const VERSAO='lm-v128';
+          const VERSAO='lm-v129';
           const ARQUIVOS="""+json.dumps(files,ensure_ascii=False)+""";
           self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(async c=>{const results=await Promise.allSettled(ARQUIVOS.map(x=>c.add(x)));const failed=results.map((r,i)=>r.status==='rejected'?ARQUIVOS[i]:null).filter(Boolean);if(failed.length)console.warn('Arquivos não armazenados no cache:',failed);await c.add('./banco-enxuto.sf2').catch(err=>console.warn('SoundFont não foi pré-baixado:',err));}).then(()=>self.skipWaiting()));});
           self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
