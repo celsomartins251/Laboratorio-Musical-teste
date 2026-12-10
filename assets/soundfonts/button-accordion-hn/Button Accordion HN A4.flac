@@ -1,0 +1,209 @@
+
+<group>
+amp_veltrack=40
+offset=50
+offset_random=50
+offset_cc131=5500
+ampeg_attack=0.06
+ampeg_decay=18
+ampeg_sustain=55
+ampeg_release=0.13
+loop_mode=loop_continuous
+
+<region> sample=Button Accordion HN B3.flac pitch_keycenter=47 lokey=0 hikey=49 tune=-34
+ loop_start=36018 loop_end=62654
+<region> sample=Button Accordion HN D4.flac pitch_keycenter=50 lokey=50 hikey=53 tune=-38
+ loop_start=49751 loop_end=69153
+<region> sample=Button Accordion HN F#4.flac pitch_keycenter=54 lokey=54 hikey=54 tune=-23
+ loop_start=46413 loop_end=79367
+<region> sample=Button Accordion HN G4.flac pitch_keycenter=55 lokey=55 hikey=56 tune=-30
+ loop_start=66543 loop_end=93290
+<region> sample=Button Accordion HN A4.flac pitch_keycenter=57 lokey=57 hikey=58 tune=-32
+ loop_start=60366 loop_end=74543
+<region> sample=Button Accordion HN B4.flac pitch_keycenter=59 lokey=59 hikey=59 tune=-19
+ loop_start=76136 loop_end=91082
+<region> sample=Button Accordion HN C5.flac pitch_keycenter=60 lokey=60 hikey=61 tune=-28
+ loop_start=72926 loop_end=86200
+<region> sample=Button Accordion HN D5.flac pitch_keycenter=62 lokey=62 hikey=63 tune=-26
+ loop_start=73008 loop_end=86264
+<region> sample=Button Accordion HN E5.flac pitch_keycenter=64 lokey=64 hikey=65 tune=-30
+ loop_start=65908 loop_end=83784
+<region> sample=Button Accordion HN F#5.flac pitch_keycenter=66 lokey=66 hikey=66 tune=-26
+ loop_start=85013 loop_end=94643
+<region> sample=Button Accordion HN G5.flac pitch_keycenter=67 lokey=67 hikey=68 tune=-29
+ loop_start=78733 loop_end=97217
+<region> sample=Button Accordion HN A5.flac pitch_keycenter=69 lokey=69 hikey=70 tune=-20
+ loop_start=85262 loop_end=93453
+<region> sample=Button Accordion HN B5.flac pitch_keycenter=71 lokey=71 hikey=71 tune=-7
+ loop_start=75333 loop_end=82273
+<region> sample=Button Accordion HN C6.flac pitch_keycenter=72 lokey=72 hikey=73 tune=-26
+ loop_start=101921 loop_end=108876
+<region> sample=Button Accordion HN D6.flac pitch_keycenter=74 lokey=74 hikey=75 tune=-16
+ loop_start=50588 loop_end=59478
+<region> sample=Button Accordion HN E6.flac pitch_keycenter=76 lokey=76 hikey=78 tune=-22
+ loop_start=86641 loop_end=93093
+<region> sample=Button Accordion HN G6.flac pitch_keycenter=79 lokey=79 hikey=127 tune=-10
+ loop_start=58658 loop_end=63555
+
+<group>
+amp_veltrack=35
+volume=-8
+amp_random=-6
+offset_random=10
+trigger=release
+ampeg_attack=0.03
+
+<region> sample=rel/Button Accordion HN B3_rel.flac pitch_keycenter=47 lokey=0 hikey=49 tune=-34
+<region> sample=rel/Button Accordion HN D4_rel.flac pitch_keycenter=50 lokey=50 hikey=53 tune=-38 offset=2700
+<region> sample=rel/Button Accordion HN F#4_rel.flac pitch_keycenter=54 lokey=54 hikey=54 tune=-23 offset=1000
+<region> sample=rel/Button Accordion HN G4_rel.flac pitch_keycenter=55 lokey=55 hikey=56 tune=-30 offset=7000
+<region> sample=rel/Button Accordion HN A4_rel.flac pitch_keycenter=57 lokey=57 hikey=58 tune=-32 offset=2500
+<region> sample=rel/Button Accordion HN B4_rel.flac pitch_keycenter=59 lokey=59 hikey=59 tune=-19 offset=1600
+<region> sample=rel/Button Accordion HN C5_rel.flac pitch_keycenter=60 lokey=60 hikey=61 tune=-28 offset=9000
+<region> sample=rel/Button Accordion HN D5_rel.flac pitch_keycenter=62 lokey=62 hikey=63 tune=-26 offset=3000
+<region> sample=rel/Button Accordion HN E5_rel.flac pitch_keycenter=64 lokey=64 hikey=65 tune=-30 offset=1000
+<region> sample=rel/Button Accordion HN F#5_rel.flac pitch_keycenter=66 lokey=66 hikey=66 tune=-26 offset=1500
+<region> sample=rel/Button Accordion HN G5_rel.flac pitch_keycenter=67 lokey=67 hikey=68 tune=-29 offset=500
+<region> sample=rel/Button Accordion HN A5_rel.flac pitch_keycenter=69 lokey=69 hikey=70 tune=-20 offset=3400
+<region> sample=rel/Button Accordion HN B5_rel.flac pitch_keycenter=71 lokey=71 hikey=71 tune=-7 offset=4000
+<region> sample=rel/Button Accordion HN C6_rel.flac pitch_keycenter=72 lokey=72 hikey=73 tune=66 offset=5000
+<region> sample=rel/Button Accordion HN D6_rel.flac pitch_keycenter=74 lokey=74 hikey=75 tune=-16 offset=1000
+<region> sample=rel/Button Accordion HN E6_rel.flac pitch_keycenter=76 lokey=76 hikey=78 tune=-22 offset=2000
+<region> sample=rel/Button Accordion HN G6_rel.flac pitch_keycenter=79 lokey=79 hikey=127 tune=-10 offset=500
+
+
+Creative Commons Legal Code
+
+CC0 1.0 Universal
+
+    CREATIVE COMMONS CORPORATION IS NOT A LAW FIRM AND DOES NOT PROVIDE
+    LEGAL SERVICES. DISTRIBUTION OF THIS DOCUMENT DOES NOT CREATE AN
+    ATTORNEY-CLIENT RELATIONSHIP. CREATIVE COMMONS PROVIDES THIS
+    INFORMATION ON AN "AS-IS" BASIS. CREATIVE COMMONS MAKES NO WARRANTIES
+    REGARDING THE USE OF THIS DOCUMENT OR THE INFORMATION OR WORKS
+    PROVIDED HEREUNDER, AND DISCLAIMS LIABILITY FOR DAMAGES RESULTING FROM
+    THE USE OF THIS DOCUMENT OR THE INFORMATION OR WORKS PROVIDED
+    HEREUNDER.
+
+Statement of Purpose
+
+The laws of most jurisdictions throughout the world automatically confer
+exclusive Copyright and Related Rights (defined below) upon the creator
+and subsequent owner(s) (each and all, an "owner") of an original work of
+authorship and/or a database (each, a "Work").
+
+Certain owners wish to permanently relinquish those rights to a Work for
+the purpose of contributing to a commons of creative, cultural and
+scientific works ("Commons") that the public can reliably and without fear
+of later claims of infringement build upon, modify, incorporate in other
+works, reuse and redistribute as freely as possible in any form whatsoever
+and for any purposes, including without limitation commercial purposes.
+These owners may contribute to the Commons to promote the ideal of a free
+culture and the further production of creative, cultural and scientific
+works, or to gain reputation or greater distribution for their Work in
+part through the use and efforts of others.
+
+For these and/or other purposes and motivations, and without any
+expectation of additional consideration or compensation, the person
+associating CC0 with a Work (the "Affirmer"), to the extent that he or she
+is an owner of Copyright and Related Rights in the Work, voluntarily
+elects to apply CC0 to the Work and publicly distribute the Work under its
+terms, with knowledge of his or her Copyright and Related Rights in the
+Work and the meaning and intended legal effect of CC0 on those rights.
+
+1. Copyright and Related Rights. A Work made available under CC0 may be
+protected by copyright and related or neighboring rights ("Copyright and
+Related Rights"). Copyright and Related Rights include, but are not
+limited to, the following:
+
+  i. the right to reproduce, adapt, distribute, perform, display,
+     communicate, and translate a Work;
+ ii. moral rights retained by the original author(s) and/or performer(s);
+iii. publicity and privacy rights pertaining to a person's image or
+     likeness depicted in a Work;
+ iv. rights protecting against unfair competition in regards to a Work,
+     subject to the limitations in paragraph 4(a), below;
+  v. rights protecting the extraction, dissemination, use and reuse of data
+     in a Work;
+ vi. database rights (such as those arising under Directive 96/9/EC of the
+     European Parliament and of the Council of 11 March 1996 on the legal
+     protection of databases, and under any national implementation
+     thereof, including any amended or successor version of such
+     directive); and
+vii. other similar, equivalent or corresponding rights throughout the
+     world based on applicable law or treaty, and any national
+     implementations thereof.
+
+2. Waiver. To the greatest extent permitted by, but not in contravention
+of, applicable law, Affirmer hereby overtly, fully, permanently,
+irrevocably and unconditionally waives, abandons, and surrenders all of
+Affirmer's Copyright and Related Rights and associated claims and causes
+of action, whether now known or unknown (including existing as well as
+future claims and causes of action), in the Work (i) in all territories
+worldwide, (ii) for the maximum duration provided by applicable law or
+treaty (including future time extensions), (iii) in any current or future
+medium and for any number of copies, and (iv) for any purpose whatsoever,
+including without limitation commercial, advertising or promotional
+purposes (the "Waiver"). Affirmer makes the Waiver for the benefit of each
+member of the public at large and to the detriment of Affirmer's heirs and
+successors, fully intending that such Waiver shall not be subject to
+revocation, rescission, cancellation, termination, or any other legal or
+equitable action to disrupt the quiet enjoyment of the Work by the public
+as contemplated by Affirmer's express Statement of Purpose.
+
+3. Public License Fallback. Should any part of the Waiver for any reason
+be judged legally invalid or ineffective under applicable law, then the
+Waiver shall be preserved to the maximum extent permitted taking into
+account Affirmer's express Statement of Purpose. In addition, to the
+extent the Waiver is so judged Affirmer hereby grants to each affected
+person a royalty-free, non transferable, non sublicensable, non exclusive,
+irrevocable and unconditional license to exercise Affirmer's Copyright and
+Related Rights in the Work (i) in all territories worldwide, (ii) for the
+maximum duration provided by applicable law or treaty (including future
+time extensions), (iii) in any current or future medium and for any number
+of copies, and (iv) for any purpose whatsoever, including without
+limitation commercial, advertising or promotional purposes (the
+"License"). The License shall be deemed effective as of the date CC0 was
+applied by Affirmer to the Work. Should any part of the License for any
+reason be judged legally invalid or ineffective under applicable law, such
+partial invalidity or ineffectiveness shall not invalidate the remainder
+of the License, and in such case Affirmer hereby affirms that he or she
+will not (i) exercise any of his or her remaining Copyright and Related
+Rights in the Work or (ii) assert any associated claims and causes of
+action with respect to the Work, in either case contrary to Affirmer's
+express Statement of Purpose.
+
+4. Limitations and Disclaimers.
+
+ a. No trademark or patent rights held by Affirmer are waived, abandoned,
+    surrendered, licensed or otherwise affected by this document.
+ b. Affirmer offers the Work as-is and makes no representations or
+    warranties of any kind concerning the Work, express, implied,
+    statutory or otherwise, including without limitation warranties of
+    title, merchantability, fitness for a particular purpose, non
+    infringement, or the absence of latent or other defects, accuracy, or
+    the present or absence of errors, whether or not discoverable, all to
+    the greatest extent permissible under applicable law.
+ c. Affirmer disclaims responsibility for clearing rights of other persons
+    that may apply to the Work or any use thereof, including without
+    limitation any person's Copyright and Related Rights in the Work.
+    Further, Affirmer disclaims responsibility for obtaining any necessary
+    consents, permissions or other rights required for any use of the
+    Work.
+ d. Affirmer understands and acknowledges that Creative Commons is not a
+    party to this document and has no duty or obligation with respect to
+    this CC0 or use of the Work.
+
+Button accordion HN
+-------------------
+
+Version 2024-03-21
+
+Sound bank made with samples of a Hohner accordion recorded by Jeff Stauffer in November 2023, and sent to the FreePats project thanks to the intermediation of Piotr Barz. The processing of the samples and creation of the sound bank has been made thanks to the work of michael02022 (https://github.com/michael02022).
+
+Please visit FreePats web pages for updates and more content:
+http://freepats.zenvoid.org/
+
+
+Published under the terms of Creative Commons CC0 public domain dedication:
+https://creativecommons.org/publicdomain/zero/1.0/
