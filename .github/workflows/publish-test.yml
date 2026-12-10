@@ -884,6 +884,177 @@ jobs:
           """
           (root/'sw.js').write_text(sw,encoding='utf-8')
           PY
+      - name: Corrigir baixos e acordes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os; os.chdir('.')
+          from pathlib import Path
+          import re
+          root=Path('source');p=root/'index.html';s=p.read_text(encoding='utf-8')
+          def sub(old,new,label):
+              global s
+              if s.count(old)!=1: raise SystemExit('Correção de áudio: trecho não encontrado: '+label)
+              s=s.replace(old,new,1)
+
+          # 1) Cifras: 7M / 7+ = sétima maior; (4) = sus4; (9)(11)(13) deixam de ser ignorados; 13 não soma a 11.
+          sub("  let maj7=false;const MJ=", "  s=s.replace(/^((?:min|mi|m|-)?)7(?:M|\\+)/,'$1M7').replace(/\\(4\\)|^(7?)4/,'$1sus4');\n  let maj7=false;const MJ=", 'qInfo 7M')
+          sub("if(num>=11)o.add.push(5);", "if(num>=11&&(num===11||o.third!==4))o.add.push(5);", 'qInfo 11')
+          sub("  if(/add9/.test(s))o.add.push(2);",
+              "  const nat=s.replace(/add\\d+|[b#+-](13|11|9|5)/g,'');if(/13/.test(nat))o.add.push(9);if(/9/.test(nat))o.add.push(2);if(/11/.test(nat))o.add.push(5);\n  if(/add9/.test(s))o.add.push(2);", 'qInfo tensões')
+
+          # 2) Dominantes: 3ª, 7ª, 9ª, 13ª empilhadas (sem 13ª colada na 7ª no grave).
+          sub("  iv=[...new Set(iv.map(mod12))];\n  const base=o.third;\n  iv.sort((a,b)=>mod12(a-base)-mod12(b-base));",
+              "  const dom=o.third===4&&o.seventh===10&&!o.alt&&((ext&&!o.altered)||o.add.includes(9));\n  if(dom){const t=o.altered?o.add.filter(x=>[1,2,3,6].includes(x)):[2];iv=[4,10,...t,o.add.includes(8)?8:9];}\n  iv=[...new Set(iv.map(mod12))];\n  const base=o.third;\n  if(!dom)iv.sort((a,b)=>mod12(a-base)-mod12(b-base));", 'voicing dominante')
+
+          # 3) Levada com seções: avança UMA vez por compasso (antes cada consulta pulava um compasso).
+          sub("  if(Pl.beat!==0&&Number.isInteger(p.currentBar))return p.currentBar;\n  const pick=idx=>{",
+              "  const key=Pl.chorus+':'+Pl.pos;\n  if(p.key===key&&Number.isInteger(p.currentBar))return p.currentBar;\n  const pick=idx=>{p.key=key;", 'midiPlaybackBar')
+
+          # 4) Funções auxiliares de baixo/piano MIDI.
+          helpers=r"""/* ===== Harmonia das levadas MIDI ===== */
+          const LM_JAZZ=/^midi_repo_(jazz_|latin_jazz_112)/; /* arquivos gravados em Dm7 | G7 | C7M | A7 */
+          const lmNormCache=new WeakMap();
+          /* Alinha notas "humanizadas" (0,99 / 3,99) à grade. A bateria não muda. */
+          function lmNormBars(st){
+            let r=lmNormCache.get(st.midiBars);if(r)return r;
+            const B=st.midiBeats||4,n=st.midiBars.length,move=!(st.midiSections||[]).length;
+            r=st.midiBars.map(b=>b.filter(e=>e.role==='drums'));
+            st.midiBars.forEach((b,i)=>b.forEach(e=>{
+              if(e.role==='drums')return;
+              let beat=e.beat,j=i;const near=Math.round(beat*2)/2;if(Math.abs(beat-near)<.03)beat=near;
+              if(beat>=B-.001){if(move){beat=0;j=(i+1)%n;}else beat=B-.001;}
+              if(!r[j].some(x=>x.role===e.role&&x.note===e.note&&x.track===e.track&&Math.abs(x.beat-beat)<.01))r[j].push({...e,beat});
+            }));
+            r.forEach(b=>b.sort((a,c)=>a.beat-c.beat));lmNormCache.set(st.midiBars,r);return r;
+          }
+          const lmRootCache=new WeakMap();
+          /* Fundamental em que o baixo do arquivo MIDI foi gravado. */
+          function lmSourceRoot(st,idx){
+            if(LM_JAZZ.test(st.id))return[2,7,0,9][idx%4];
+            const bars=lmNormBars(st),first=b=>b.find(e=>e.role==='bass');
+            if(st.id==='midi_repo_new_bossa'){const f=first(bars[idx%bars.length]||[]);return f?mod12(f.note):0;}
+            let r=lmRootCache.get(st.midiBars);if(r!=null)return r;
+            const c=new Array(12).fill(0);bars.forEach(b=>{const f=first(b);if(f)c[mod12(f.note)]++;});
+            const total=c.reduce((a,b)=>a+b,0);
+            r=!total||((st.midiSections||[]).length&&c[0]>=total*.25)?0:c.indexOf(Math.max(...c));
+            lmRootCache.set(st.midiBars,r);return r;
+          }
+          function lmClampBass(m){while(m<28)m+=12;while(m>55)m-=12;return m;}
+          /* Mantém o desenho da linha de baixo e troca para o acorde da cifra. */
+          function lmBassNote(st,ev,sym,idx,beat,nB,nextSym){
+            const T=parseChord(sym);if(!T||T.nc)return null;
+            const q=qInfo(T.q),src=lmSourceRoot(st,idx),low=T.bass!=null?T.bass:T.root;
+            const isNew=sym!==Pl.lmBassChord;Pl.lmBassChord=sym;
+            if(isNew)return nearestPc(low,Pl.prevBass,28,43);
+            if(LM_JAZZ.test(st.id)&&beat>=nB-1.05){ /* aproximação cromática para o próximo acorde */
+              const d=mod12(ev.note-lmSourceRoot(st,idx+1)),N=parseChord(nextSym);
+              if((d===1||d===11)&&N&&!N.nc)return lmClampBass(nearestPc(N.bass!=null?N.bass:N.root,ev.note,26,57)+(d===1?1:-1));
+            }
+            const iv=mod12(ev.note-src);let m=iv;
+            if(iv===3||iv===4)m=q.third;else if(iv===7)m=q.fifth??7;else if(iv===10||iv===11)m=q.seventh??9;
+            let d=mod12(T.root-src);if(d>6)d-=12;
+            if(iv===0&&T.bass!=null)return nearestPc(T.bass,ev.note+d,28,55);
+            return lmClampBass(ev.note+d+(m-iv));
+          }
+          /* Nota solta do piano MIDI -> nota mais próxima do acorde da cifra. */
+          function lmNearestTone(note,voicing){
+            let best=note,bd=99;for(const v of voicing){const c=v+12*Math.round((note-v)/12),d=Math.abs(c-note);if(d<bd){bd=d;best=c;}}return best;
+          }
+          """
+          sub("function playBeat(){", helpers+"function playBeat(){", 'playBeat')
+
+          # 5) Ataque universal: só para acorde NOVO e sem duplicar o que a levada já toca.
+          sub("      if(!hc||hc==='n')continue;\n      const midiAttack=midiBar.some(",
+              "      if(!hc||hc==='n')continue;\n      const prevSym=beat<.001?Pl.lastChord:shiftChord(chordAtBeat(chs,beat-.001),Pl.shift,fl);\n      if(hc===prevSym||staticChordBar)continue;\n      const midiAttack=midiBar.some(", 'ataque universal')
+          sub("const midiFallbackAttack=!!(st.midi&&k===0&&", "const midiFallbackAttack=!!(st.midi&&!st.chordFollow&&k===0&&", 'fallback universal')
+          sub("const midiBarIndex=midiPlaybackBar(st,song,bi),midiBar=(st.midiBars&&st.midiBars[midiBarIndex])||[];\n    const midiRatio",
+              "const midiBarIndex=st.midi?midiPlaybackBar(st,song,bi):0,midiBar=(st.midi&&lmNormBars(st)[midiBarIndex])||[];\n    const midiRatio", 'barra universal')
+
+          # 6) Baixo sem MIDI: acorde novo no meio do compasso entra no tempo certo, na fundamental,
+          #    e a nota anterior não invade o acorde novo. Salsa/Mambo/Latin mantêm a célula própria.
+          sub("  for(const e of evs){const at=t+swingMap(e.off,sw)*spb;",
+          """  if(!st.midi&&!['latin','bossa','bossa2'].includes(st.id)||(!st.midi&&nB!==4)){
+              for(const x of chs){
+                if(x.b<=0||x.b<k||x.b>=k+1)continue;
+                const sym=shiftChord(x.c,Pl.shift,fl),c=parseChord(sym);
+                if(!c||c.nc||sym===shiftChord(chordAtBeat(chs,x.b-.001),Pl.shift,fl))continue;
+                const off=x.b-k,hit=evs.findIndex(e=>Math.abs(e.off-off)<.03),m=nearestPc(c.bass!=null?c.bass:c.root,Pl.prevBass,28,43);
+                if(hit>=0)evs[hit]={...evs[hit],m};else evs.push({off,m,len:Math.min(.92,chordLimitBeats(x.b)*.92),v:.84});
+              }
+              evs.sort((a,b)=>a.off-b.off);
+              evs=evs.map(e=>{const b=k+e.off,lim=chordLimitBeats(b);return b+lim<nB-.001?{...e,len:Math.min(e.len,lim*.97)}:e;});
+            }
+            for(const e of evs){const at=t+swingMap(e.off,sw)*spb;""", 'baixo sem MIDI')
+
+          # 7) Reprodução MIDI.
+          start=s.index("  if(st.midi&&st.midiBars&&st.midiBars.length){const sourceBeats=")
+          end=s.index("  /* Clave son 2–3",start)
+          new=r"""  if(st.midi&&st.midiBars&&st.midiBars.length){
+              const sourceBeats=st.midiBeats||4,sourceBarsPerBar=nB===4&&sourceBeats===2?2:1,part=Math.floor(k/sourceBeats),barOffset=sourceBarsPerBar===2?part*sourceBeats:0;
+              const midiBarIndex=(midiPlaybackBar(st,song,bi)*sourceBarsPerBar+(sourceBarsPerBar===2?part:0))%st.midiBars.length;
+              const ratio=sourceBarsPerBar===2?1:nB/sourceBeats,keep=ev=>!(st.id==='midi_repo_extra_04'&&ev.channel===11&&ev.program===24);
+              const rawMb=(st.midiBars[midiBarIndex]||[]).filter(keep),mb=lmNormBars(st)[midiBarIndex].filter(keep);
+              const nextBarSym=shiftChord(resolveChords(song,Pl.seq[(Pl.pos+1)%Pl.seq.length])[0].c,Pl.shift,fl);
+              const here=b=>{const x=b.beat*ratio+barOffset;return x>=k&&x<k+1;};
+              /* corta a nota somente quando o acorde realmente muda */
+              const clip=(beat,sym,dur)=>{const at=Math.min(nB-.001,beat+.13),lim=chordLimitBeats(at)+at-beat;return beat+lim>nB-.001&&nextBarSym===sym?dur:Math.max(.045,Math.min(dur,lim*.97*spb));};
+              for(const ev of rawMb)if(ev.role==='drums'&&here(ev))drum(ev.inst,t+(ev.beat*ratio+barOffset-k)*spb,Number.isFinite(ev.velocity)?ev.velocity:.65,tm.kit);
+              const ownBass=st.id!=='midi_repo_mambo'&&st.id!=='midi_repo_salsa';
+              const voiced=LM_JAZZ.test(st.id)||st.id==='midi_repo_new_bossa',done=[];
+              /* acorde novo sem ataque de baixo no MIDI: entra a fundamental no tempo exato */
+              if(ownBass&&!st.forroArrangement){
+                for(const x of chs){
+                  if(x.b<k||x.b>=k+1)continue;
+                  const sym=shiftChord(x.c,Pl.shift,fl),c=parseChord(sym),prev=x.b<.001?Pl.lastChord:shiftChord(chordAtBeat(chs,x.b-.001),Pl.shift,fl);
+                  if(!c||c.nc||sym===prev||mb.some(e=>e.role==='bass'&&Math.abs(e.beat*ratio+barOffset-x.b)<=.13))continue;
+                  const m=nearestPc(c.bass!=null?c.bass:c.root,Pl.prevBass,28,43);
+                  bassNote(m,t+(x.b-k)*spb,Math.min(1,chordLimitBeats(x.b)*.92)*spb,.82,tm.bass);Pl.prevBass=m;Pl.lmBassChord=sym;
+                }
+              }
+              for(const ev of mb){
+                if(ev.role==='drums'||!here(ev))continue;
+                const beat=ev.beat*ratio+barOffset,at=t+(beat-k)*spb,vel=Number.isFinite(ev.velocity)?ev.velocity:.65;
+                const ant=beat>=nB-.13,sym=ant?nextBarSym:shiftChord(chordAtBeat(chs,beat+.13),Pl.shift,fl); /* antecipação curta já é o acorde novo */
+                if(sym==='n')continue;
+                const rawDur=Math.max(.045,ev.len*ratio*spb);let dur=rawDur;if(!ant)dur=clip(beat,sym,dur);
+                if(ev.role==='bass'){
+                  if(!ownBass)continue;
+                  const note=lmBassNote(st,ev,sym,midiBarIndex+(ant?1:0),beat,nB,nextBarSym);
+                  if(Number.isFinite(note)){bassNote(note,at,dur,vel,st.chordFollow?midiProgramTimbre(ev,st):tm.bass);Pl.prevBass=note;}
+                  continue;
+                }
+                if(staticChordBar)continue;
+                const timbre=st.chordFollow?midiProgramTimbre(ev,st):tm.piano;
+                if(voiced){
+                  const vo=getVoicing(sym,S.ext),cluster=mb.filter(e=>e.role==='piano'&&e.track===ev.track&&Math.abs(e.beat-ev.beat)<.03);
+                  const key=ev.track+':'+Math.round(beat*20);
+                  if(cluster.length>=3){if(!done.includes(key)){done.push(key);vo.forEach((m,i)=>pianoNote(m,at+i*.003,dur,vel,timbre));}}
+                  else{const m=lmNearestTone(ev.note,vo),k2=key+':'+m;if(!done.includes(k2)){done.push(k2);pianoNote(m,at,dur,vel,timbre);}}
+                  continue;
+                }
+                const note=st.chordFollow?adaptMidiNoteToChordLocal(ev,sym,st,mb,chs,ratio,barOffset,beat):adaptMidiNoteToChord(ev.note,sym,'piano',st);
+                if(Number.isFinite(note))pianoNote(note,at,dur,vel,timbre);
+              }
+            }
+            /* Compasso de virada sem piano no MIDI: sustenta o acorde da cifra. */
+            if(st.midi&&st.midiBars&&st.midiBars.length&&k===0&&cp&&!cp.nc&&!staticChordBar&&!st.chordFollow&&!st.forroArrangement&&st.id!=='midi_repo_choro'){
+              const bar=st.midiBars[midiPlaybackBar(st,song,bi)]||[],hold=Math.max(.12,chordLimitBeats(0)*spb*.94);
+              if(!bar.some(e=>e.role==='piano'))getVoicing(cur,S.ext).forEach((m,i)=>pianoNote(m,t+i*.003,hold,.68,tm.piano));
+            }
+          """
+          s=s[:start]+new+s[end:]
+          sub("Pl.prevBass=36;Pl.seg=0;","Pl.prevBass=36;Pl.lmBassChord=null;Pl.seg=0;",'reset')
+          # Mambo e Forró já atacam o tempo 1: não duplicar.
+          sub("const existingBranchAttack=atBeat&&changed&&(","const existingBranchAttack=atBeat&&(changed||k===0&&(st.forroArrangement||st.id==='midi_repo_mambo'))&&(",'duplicado')
+          p.write_text(s,encoding='utf-8')
+
+          # 8) sw.js: versão nova e pré-cache sem usar cópia velha do navegador.
+          w=root/'sw.js';j=w.read_text(encoding='utf-8')
+          if 'lm-v129' not in j or 'c.add(x)' not in j: raise SystemExit('sw.js mudou; publicação cancelada.')
+          w.write_text(j.replace('lm-v129','lm-v130').replace('c.add(x)',"c.add(new Request(x,{cache:'reload'}))"),encoding='utf-8')
+          m=root/'manifest.json';m.write_text(m.read_text(encoding='utf-8').replace('lm-v129','lm-v130'),encoding='utf-8')
+          PY
       - name: Validar JavaScript e arquivos PWA
         working-directory: source
         run: |
