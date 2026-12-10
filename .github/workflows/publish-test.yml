@@ -1171,7 +1171,7 @@ jobs:
           sub("s.forroArrangement=true;s.piano='piano';s.bass='electric'","s.forroArrangement=true;s.piano='accordion-hn';s.bass='electric'",'timbre padrão da sanfona no Piseiro')
 
           # Troca somente o acompanhamento harmônico do Forró/Piseiro; bateria e baixo ficam intactos.
-          new_forro_piano="""  }else if(st.forroArrangement){
+          new_forro_piano="""}else if(st.forroArrangement){
               /* Frase de dois compassos alternados: staccato, contratempo e resposta aguda.
                  Cada ataque consulta a cifra no instante exato, respeitando as trocas de acorde. */
               const phraseA=[
@@ -1211,8 +1211,8 @@ jobs:
                 }
               }
           }else if(EX){"""
-          start=s.index("  }else if(st.forroArrangement){")
-          end=s.index("  }else if(EX){",start)+len("  }else if(EX){")
+          start=s.index("}else if(st.forroArrangement){")
+          end=s.index("}else if(EX){",start)+len("}else if(EX){")
           s=s[:start]+new_forro_piano+s[end:]
 
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
