@@ -1097,7 +1097,7 @@ jobs:
           sub(old_opt,new_opt,'lista OPT_P')
 
           # Carrega os 17 FLACs do próprio aplicativo e transpõe o sample mais próximo.
-          helpers=r"""const ACC_HN_SAMPLES=[['A4',69],['A5',81],['B3',59],['B4',71],['B5',83],['C5',72],['C6',84],['D4',62],['D5',74],['D6',86],['E5',76],['E6',88],['F#4',66],['F#5',78],['G4',67],['G5',79],['G6',91]];
+          helpers=r"""const ACC_HN_SAMPLES=[['A4',57],['A5',69],['B3',47],['B4',59],['B5',71],['C5',60],['C6',72],['D4',50],['D5',62],['D6',74],['E5',64],['E6',76],['F#4',54],['F#5',66],['G4',55],['G5',67],['G6',79]]; /* nota real: uma oitava abaixo do nome do arquivo */
           let accHnBuffers=null,accHnLoading=null;
           async function loadAccordionHn(){
             if(accHnBuffers&&accHnBuffers.length)return true;
@@ -1109,7 +1109,11 @@ jobs:
                 const response=await fetch('./assets/soundfonts/'+encodeURIComponent(file));
                 if(!response.ok)throw new Error(file+' · HTTP '+response.status);
                 const buffer=await C.decodeAudioData(await response.arrayBuffer());
-                return {midi,buffer};
+                /* iguala o volume dos samples pelo trecho já aberto */
+                const d=buffer.getChannelData(0),i0=Math.floor(buffer.sampleRate*.4),i1=Math.min(d.length,Math.floor(buffer.sampleRate*.9));
+                let q=0;for(let i=i0;i<i1;i++)q+=d[i]*d[i];
+                const norm=Math.max(.6,Math.min(1.8,.16/Math.max(.01,Math.sqrt(q/Math.max(1,i1-i0)))));
+                return {midi,buffer,norm};
               }));
               accHnBuffers=loaded.sort((a,b)=>a.midi-b.midi);
               return true;
@@ -1129,8 +1133,9 @@ jobs:
               if(d<distance){sample=accHnBuffers[i];distance=d;}
             }
             const source=C.createBufferSource(),gain=C.createGain();
-            const length=Math.max(.08,dur),release=Math.min(.09,length*.35);
-            const level=.52*Math.max(.02,Math.min(1,vel));
+            /* nota curta começa com o fole já aberto; senão só sai o ataque, sem o acorde */
+            const length=Math.max(.08,dur),curta=length<.35,release=curta?Math.min(.03,length*.25):Math.min(.09,length*.35);
+            const level=.52*Math.max(.02,Math.min(1,vel))*(sample.norm||1);
             source.buffer=sample.buffer;
             source.playbackRate.setValueAtTime(Math.pow(2,(m-sample.midi)/12),t);
             gain.gain.setValueAtTime(.0001,t);
@@ -1138,7 +1143,7 @@ jobs:
             gain.gain.setValueAtTime(level,Math.max(t+.013,t+length-release));
             gain.gain.exponentialRampToValueAtTime(.0001,t+length);
             source.connect(gain);gain.connect(Au.piano);
-            source.start(t);
+            source.start(t,curta?.45:0);
             try{source.stop(t+length+.02);}catch(e){}
             return true;
           }
@@ -1198,9 +1203,11 @@ jobs:
               for(const hit of hits){
                 const hc=shiftChord(chordAtBeat(chs,hit.b),Pl.shift,fl);
                 if(!hc||hc==='n')continue;
-                /* três vozes na região da sanfona */
-                let vo=[...new Set(getVoicing(hc,S.ext).map(m=>m<57?m+12:m))].sort((a,b)=>a-b).slice(0,3);
-                const pc=parseChord(hc);if(vo.length&&vo.length<3&&pc&&!pc.nc)vo=[...vo,nearestPc(pc.root,vo[vo.length-1]+4,60,76)].sort((a,b)=>a-b);
+                /* acorde fechado de forró: tônica, terça e quinta (ou sétima), de C4 a B4 */
+                const pc=parseChord(hc);if(!pc||pc.nc)continue;
+                const q=qInfo(pc.q),dim=q.fifth===6;
+                const iv=q.seventh==null?[0,q.third,q.fifth??7]:(dim?[q.third,q.fifth,q.seventh]:[0,q.third,q.seventh]);
+                const vo=[...new Set(iv.map(i=>60+mod12(pc.root+i-60)))].sort((a,b)=>a-b);
                 if(!vo.length)continue;
                 const notes=hit.kind==='g'?vo.slice(-2):vo;
                 /* tempo 1 e trocas de acorde ficam firmes; a síncope puxa um pouco à frente */
@@ -1230,9 +1237,9 @@ jobs:
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v137'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v138'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v137'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v138'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
