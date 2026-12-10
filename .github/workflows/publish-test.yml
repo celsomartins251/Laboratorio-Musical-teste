@@ -1125,7 +1125,7 @@ jobs:
             }
             const source=C.createBufferSource(),gain=C.createGain();
             const length=Math.max(.08,dur),release=Math.min(.09,length*.35);
-            const level=.20*Math.max(.02,Math.min(1,vel));
+            const level=.52*Math.max(.02,Math.min(1,vel));
             source.buffer=sample.buffer;
             source.playbackRate.setValueAtTime(Math.pow(2,(m-sample.midi)/12),t);
             gain.gain.setValueAtTime(.0001,t);
@@ -1140,7 +1140,7 @@ jobs:
           """
           sub("function pianoNote(m,t,dur,vel,timbre){",helpers+"function pianoNote(m,t,dur,vel,timbre){",'motor de samples')
           sub("function pianoNote(m,t,dur,vel,timbre){\n  if(typeof timbre==='string'&&timbre.startsWith('sf:'))",
-              "function pianoNote(m,t,dur,vel,timbre){\n  if(timbre==='accordion-hn'){if(playAccordionHn(m,t,dur,vel))return;if(!accHnLoading)loadAccordionHn();timbre='accordion';}\n  if(typeof timbre==='string'&&timbre.startsWith('sf:'))",
+              "function pianoNote(m,t,dur,vel,timbre){\n  if(timbre==='accordion-hn'){if(playAccordionHn(m,t,dur,vel))return;if(!accHnLoading)loadAccordionHn();return;}\n  if(typeof timbre==='string'&&timbre.startsWith('sf:'))",
               'roteamento do timbre HN')
 
           # Se o aluno já tinha selecionado a sanfona, carrega os samples ao iniciar o app.
@@ -1215,12 +1215,18 @@ jobs:
           end=s.index("}else if(EX){",start)+len("}else if(EX){")
           s=s[:start]+new_forro_piano+s[end:]
 
+          # Não inicia o ritmo com a sanfona ainda descarregada: aguarda os samples reais.
+          sub('function togglePlay(){','async function togglePlay(){','inicialização assíncrona da reprodução')
+          sub("  if(!startPlayback(P.song,P.startBar))return;",
+              "  const activeTone=effTimbre(styleById(P.song.style)).piano;\n  if(activeTone==='accordion-hn'){auInit();Au.ctx.resume();const ready=await loadAccordionHn();if(!ready)return;}\n  if(!startPlayback(P.song,P.startBar))return;",
+              'pré-carregamento da sanfona antes do ritmo')
+
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v133'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v134'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v133'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v134'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
@@ -1247,6 +1253,8 @@ jobs:
           grep -q "loadAccordionHn" index.html
           grep -q "phraseA" index.html
           grep -q "phraseB" index.html
+          grep -q "const level=.52" index.html
+          grep -q "activeTone==='accordion-hn'" index.html
           grep -q "s.piano='accordion-hn'" index.html
           grep -q "mx-pt-search" index.html
           # Garantias: cinco arquivos presentes no site e nenhum Jazz Real baseado em WAV.
