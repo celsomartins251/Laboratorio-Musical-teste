@@ -1010,7 +1010,7 @@ jobs:
               const here=b=>{const x=b.beat*ratio+barOffset;return x>=k&&x<k+1;};
               /* corta a nota somente quando o acorde realmente muda */
               const clip=(beat,sym,dur)=>{const at=Math.min(nB-.001,beat+.13),lim=chordLimitBeats(at)+at-beat;return beat+lim>nB-.001&&nextBarSym===sym?dur:Math.max(.045,Math.min(dur,lim*.97*spb));};
-              for(const ev of rawMb)if(ev.role==='drums'&&here(ev)&&!(st.guaraniaArrangement&&ev.inst==='shaker'))drum(ev.inst,t+(ev.beat*ratio+barOffset-k)*spb,Number.isFinite(ev.velocity)?ev.velocity:.65,tm.kit);
+              for(const ev of rawMb)if(ev.role==='drums'&&here(ev)&&!(st.guaraniaArrangement&&(ev.inst!=='kick'||ev.beat>2.9)))drum(ev.inst,t+(ev.beat*ratio+barOffset-k)*spb,Number.isFinite(ev.velocity)?ev.velocity:.65,tm.kit);
               const ownBass=st.id!=='midi_repo_mambo'&&st.id!=='midi_repo_salsa';
               const voiced=LM_JAZZ.test(st.id)||st.id==='midi_repo_new_bossa',done=[];
               /* acorde novo sem ataque de baixo no MIDI: entra a fundamental no tempo exato */
@@ -1255,6 +1255,9 @@ jobs:
               for(const [b,v] of [[0,.9],[.5,.55],[1,.72],[1.5,.55],[2,.82],[2.5,.55],[2.75,.66]]){
                 if(Math.floor(b)===k)drum('shaker',Math.max(t,t+(b-k)*spb+(b?solta(.008):0)),v*(.92+Pl.rnd()*.16),tm.kit);
               }
+              /* Chimbal em todas as colcheias; no tempo 3, aro num compasso e caixa no outro. */
+              for(const off of [0,.5])drum('hh',Math.max(t,t+off*spb+(k||off?solta(.006):0)),(off?.34:.52)*(.92+Pl.rnd()*.16),tm.kit);
+              if(k===2)drum(Pl.pos%2===0?'rim':'snare',t,(Pl.pos%2===0?.72:.55)*(.94+Pl.rnd()*.12),tm.kit);
               /* Bongôs: colcheias leves, grave no último contratempo */
               for(const off of [0,.5]){
                 const b=k+off,ultimo=b>=nB-.5,v=ultimo?.62:(off?.26:(k===0?.55:.42));
@@ -1301,9 +1304,9 @@ jobs:
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v142'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v143'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v142'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v143'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
