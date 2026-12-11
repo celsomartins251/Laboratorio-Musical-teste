@@ -1301,12 +1301,45 @@ jobs:
           sub("const chs=st.guaraniaArrangement?", "const chs=lmTres(song.style)?", 'cifra cabendo no 3/4')
           sub("delete P.song.styleOrig;saveSoon();updateCtrl();pStyle(pin);", "delete P.song.styleOrig;saveSoon();renderChart();updateCtrl();pStyle(pin);", 'redesenhar ao trocar o ritmo')
 
+          # ---- O ritmo escolhido define o compasso: 3/4, 2/4 ou 4/4 ----
+          helpers=r"""function lmComp(id){
+            if(lmTres(id))return 3;
+            const s=STYLES.find(x=>x.id===id);if(!s||s.forceMeter)return 0;
+            if(/samba|bossa|bai[aã]o|xote|pagode|partido/i.test(s.n||''))return 2;
+            return s.g==='Ritmos Brasileiros'?4:0;
+          }
+          function lmG(){return Pl.dois?Pl.gbar:Pl.pos;}
+          /* 2/4: cada compasso da grade dura 2 tempos; dois deles formam um ciclo da levada, sem acelerar. */
+          function lmPar(song){
+            const len=Pl.seq.length;let j=Pl.pos+1;if(j>=len&&Pl.chorus+1>=S.reps&&S.reps<21)j=Pl.pos;
+            const parte=(i,ini)=>{const n=beatsOfSig(sigAt(song,i));return resolveChords(song,i).map(x=>({...x,b:ini+x.b*2/n}));};
+            const out=parte(Pl.seq[Pl.pos%len],0);
+            for(const x of parte(Pl.seq[j%len],2))if(x.c!==out[out.length-1].c)out.push(x);
+            return out;
+          }
+          """
+          n=s.count("Pl.pos%")
+          if not n: raise SystemExit('contadores de levada não encontrados')
+          s=s.replace("Pl.pos%","lmG()%")
+          sub("function sigAt(song,i){if(lmTres(song.style))return[3,4];", helpers+"function sigAt(song,i){if(lmTres(song.style))return[3,4];if(lmComp(song.style)===4)return[4,4];", 'compasso pelo ritmo')
+          sub("const sg=lmTres(song.style)?(i===0?[3,4]:null):", "const lc=lmComp(song.style),sg=lc?(i===0?[lc,4]:null):", 'compasso na grade')
+          sub("const bi=Pl.seq[Pl.pos],nB=st.forceMeter?", "const dois=Pl.dois=lmComp(song.style)===2,bi=Pl.seq[Pl.pos],nB=dois?4:st.forceMeter?", 'tempos em 2/4')
+          sub("const chs=lmTres(song.style)?", "const chs=dois?lmPar(song):lmTres(song.style)?", 'cifra em 2/4')
+          sub("const nb=Pl.seq[(Pl.pos+1)%Pl.seq.length];", "const nb=Pl.seq[(Pl.pos+(dois?2:1))%Pl.seq.length];", 'próximo acorde em 2/4')
+          sub("const nextBarSym=shiftChord(resolveChords(song,Pl.seq[(Pl.pos+1)%Pl.seq.length])", "const nextBarSym=shiftChord(resolveChords(song,Pl.seq[(Pl.pos+(dois?2:1))%Pl.seq.length])", 'próximo acorde MIDI em 2/4')
+          sub("Pl.q.push({t,type:'beat',bar:bi,beat:k,nB,chord:chordAtBeat(chs,k),chorus:Pl.chorus,shift:Pl.shift,bpm:Pl.bpm,pos:Pl.pos});",
+              "const pv=dois&&k>1?(Pl.pos+1)%Pl.seq.length:Pl.pos,bv=Pl.seq[pv];Pl.q.push({t,type:'beat',bar:bv,beat:dois?k%2:k,hb:dois?(k%2)*beatsOfSig(sigAt(song,bv))/2:k,nB:dois?2:nB,chord:chordAtBeat(chs,k),chorus:Pl.chorus,shift:Pl.shift,bpm:Pl.bpm,pos:pv});", 'marcação na tela em 2/4')
+          sub("if(+c.dataset.b<=e.beat)best=c;", "if(+c.dataset.b<=(e.hb??e.beat))best=c;", 'destaque do acorde')
+          sub("Pl.beat=0;Pl.pos++;", "Pl.beat=0;Pl.pos+=dois?2:1;Pl.gbar++;", 'avanço em 2/4')
+          sub("Pl.pos=0;Pl.chorus++;", "Pl.pos=dois?Pl.pos%Pl.seq.length:0;Pl.chorus++;", 'volta ao início em 2/4')
+          sub("Pl.midiPlay=null;Pl.base=0;", "Pl.midiPlay=null;Pl.base=0;Pl.gbar=0;", 'zerar ciclo')
+
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v143'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v144'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v143'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v144'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
