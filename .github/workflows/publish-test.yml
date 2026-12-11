@@ -1360,12 +1360,16 @@ jobs:
           sub("if(ownBass&&!st.forroArrangement&&!st.guaraniaArrangement){", "if(ownBass&&!st.forroArrangement&&!st.guaraniaArrangement&&!lmBaiao(st)){", 'sem baixo duplo no Baião')
           sub("if(!ownBass)continue;", "if(!ownBass||lmBaiao(st))continue;", 'sem baixo do MIDI no Baião')
 
+          # ---- A introdução do MIDI só toca quando a música tem uma parte marcada como introdução ----
+          sub("const intro=bar.sec==='i'||(!firstSection&&midiSectionRange(st,'Intro A'));", "const intro=bar.sec==='i';", 'introdução só quando marcada')
+          sub("  if(p.mode==='intro'){\n    const intro=midiSectionRange", "  if(p.mode==='intro'&&/^[A-D]$/.test(bar.sec||'')){p.active=bar.sec;p.mode='main';p.offset=0;}\n  if(p.mode==='intro'){\n    const intro=midiSectionRange", 'sair da introdução')
+
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v145'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v146'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v145'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v146'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
