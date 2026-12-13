@@ -1367,9 +1367,59 @@ jobs:
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v146'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v147'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v146'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v147'),encoding='utf-8')
+          p.write_text(s,encoding='utf-8')
+          PY
+      - name: Baixo no bumbo, chimbal do Afoxé e bateria separada no mixer
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('source/index.html');s=p.read_text(encoding='utf-8')
+          def sub(old,new,label):
+              global s
+              if s.count(old)!=1: raise SystemExit('Bumbo/mixer: trecho não encontrado: '+label)
+              s=s.replace(old,new,1)
+
+          # ---- Afoxé, Calypso, Forró Brasa e Pizadinha: baixo somente junto com o bumbo ----
+          sub("function lmG(){", "function lmNoBumbo(st){return['midi_repo_extra_11','midi_repo_extra_17','midi_repo_extra_18','midi_repo_extra_31'].includes(st&&st.id);}\nfunction lmG(){", 'ritmos com baixo no bumbo')
+          sub("  for(const e of evs){const at=t+swingMap(e.off,sw)*spb;", "  for(const e of lmNoBumbo(st)?[]:evs){const at=t+swingMap(e.off,sw)*spb;", 'sem baixo sintetizado')
+          sub("const ownBass=st.id!=='midi_repo_mambo'&&", "const ownBass=!lmNoBumbo(st)&&st.id!=='midi_repo_mambo'&&", 'sem baixo do MIDI')
+          sub("    const voiced=LM_JAZZ.test(st.id)||st.id==='midi_repo_new_bossa',done=[];\n", r'''    const voiced=LM_JAZZ.test(st.id)||st.id==='midi_repo_new_bossa',done=[];
+              if(lmNoBumbo(st)){
+                const bumbos=[];
+                /* bumbos repetidos ou quase juntos contam como um; o que antecipa a barra fica para o tempo 1 */
+                for(const b of rawMb.filter(e=>e.role==='drums'&&e.inst==='kick').map(e=>e.beat*ratio+barOffset).sort((a,c)=>a-c))
+                  if(b<nB-.13&&(!bumbos.length||b-bumbos[bumbos.length-1]>.2))bumbos.push(b);
+                bumbos.forEach((b,i)=>{
+                  if(b<k||b>=k+1)return;
+                  const hc=shiftChord(chordAtBeat(chs,b+.13),Pl.shift,fl),c=hc&&hc!=='n'&&parseChord(hc);if(!c||c.nc)return;
+                  const m=nearestPc(c.bass!=null?c.bass:c.root,36,31,42),prox=i+1<bumbos.length?bumbos[i+1]:nB;
+                  const len=Math.max(.12,Math.min(1.2,prox-b,chordLimitBeats(b+.13)+.13)*.92);
+                  bassNote(m,t+(b-k)*spb,len*spb,.86,tm.bass);Pl.prevBass=m;
+                });
+              }
+          ''', 'baixo no bumbo')
+
+          # ---- Chimbal do Afoxé mais baixo ----
+          sub("drum(ev.inst,t+(ev.beat*ratio+barOffset-k)*spb,Number.isFinite(ev.velocity)?ev.velocity:.65,tm.kit);",
+              "drum(ev.inst,t+(ev.beat*ratio+barOffset-k)*spb,(Number.isFinite(ev.velocity)?ev.velocity:.65)*(st.id==='midi_repo_extra_11'&&/^hh/.test(ev.inst)?.3:1),tm.kit);", 'chimbal do Afoxé')
+
+          # ---- Mixer: BUMBO, CHIMBAL, CAIXA e PRATO (BATERIA continua como volume geral) ----
+          sub("['drums','BATERIA','#9fb7a5'],", "['drums','BATERIA','#9fb7a5'],['kick','BUMBO','#8fa9c4'],['hat','CHIMBAL','#c4bd8f'],['snare','CAIXA','#c49a9a'],['ride','PRATO','#9ac4bd'],", 'canais')
+          sub("mix:{piano:1,bass:.8,drums:1,", "mix:{piano:1,bass:.8,drums:1,kick:1,hat:1,snare:1,ride:1,", 'volumes iniciais')
+          sub("Au.sfDr.connect(dcomp);dcomp.connect(Au.drums);", r'''Au.sfDr.connect(dcomp);dcomp.connect(Au.drums);
+            /* cada peça tem o mesmo ganho e compressor da bateria, em canal próprio */
+            Au.sfIn={};['kick','hat','snare','ride'].forEach(k=>{const g=C.createGain();g.connect(Au.master);Au[k]=g;const a=C.createAnalyser();a.fftSize=512;g.connect(a);Au.an[k]=a;g.connect(Au.an.drums);
+              const i=C.createGain();i.gain.value=1.7;const d=C.createDynamicsCompressor();d.threshold.value=-8;d.knee.value=10;d.ratio.value=5;d.attack.value=.003;d.release.value=.16;i.connect(d);d.connect(g);Au.sfIn[k]=i;});''', 'canais de áudio')
+          sub("Au.sendP.connect(Au.conv);", "Au.sendP.connect(Au.conv);['kick','hat','snare','ride'].forEach(k=>Au[k].connect(Au.sendD));", 'reverb')
+          sub("  Au.click.gain.setTargetAtTime(", r'''  const eb=k=>hasSolo?(soloList.includes(k)||soloList.includes('drums')?1:0):(S.mute&&(S.mute[k]||S.mute.drums)?0:1);
+            ['kick','hat','snare','ride'].forEach(k=>{if(Au[k])Au[k].gain.setTargetAtTime((m[k]??1)*m.drums*1.15*eb(k),t,.02);});
+            Au.click.gain.setTargetAtTime(''', 'volumes')
+          sub("if(inst==='surdo2')return'surdo2';", "if(inst==='surdo2')return'surdo2';if(inst==='kick')return'kick';if(/^hh/.test(inst))return'hat';if(inst==='snare'||inst==='rim')return'snare';if(/^(ride|crash)/.test(inst))return'ride';", 'roteamento')
+          sub("dest=slot==='drums'?(drumChannel&&Au[drumChannel]?Au[drumChannel]:Au.sfDr)", "dest=slot==='drums'?(drumChannel&&(Au.sfIn&&Au.sfIn[drumChannel]||Au[drumChannel])||Au.sfDr)", 'saída do SF2')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
