@@ -1367,9 +1367,9 @@ jobs:
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v156'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v157'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v156'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v157'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Baixo no bumbo, chimbal do Afoxé e bateria separada no mixer
@@ -1521,6 +1521,8 @@ jobs:
           sub("function lmG(){","function lmDrumEv(ev,ratio,off,st,inst,t,v,kit){\n  if(st.id==='midi_repo_extra_17'){\n    if(inst==='kick'&&ev.channel===8)return;\n    const b=ev.beat*ratio+off;if(inst==='aroCaixaBateria'&&b>=2.95&&b<3.05)drum('snare',t,.85,kit);\n  }\n  drum(inst,t,v,kit);\n}\nfunction lmG(){",'função')
           # o medidor BATERIA só mostra o que tem de fato no canal BATERIA (bumbo, chimbal, caixa e prato têm medidor próprio)
           sub("g.connect(a);Au.an[k]=a;g.connect(Au.an.drums);","g.connect(a);Au.an[k]=a;",'medidor')
+          # o MIDI não traz chimbal nem ovinho: chimbal em colcheias e ovinho em semicolcheias, bem leves, para fazer a liga do groove
+          sub("    const ownBass=!lmNoBumbo(st)&&st.id!=='midi_repo_mambo'", "    if(st.id==='midi_repo_extra_17'&&!st.guaraniaArrangement){const h=x=>x*(.92+Math.random()*.16);for(let j=0;j<4;j++){const x=t+j*.25*spb;if(j%2===0)drum('hh',x,h(j===0?.34:.26),tm.kit);drum('shaker',x,h([.3,.16,.24,.16][j]),tm.kit);}}\n    const ownBass=!lmNoBumbo(st)&&st.id!=='midi_repo_mambo'", 'chimbal e ovinho')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
