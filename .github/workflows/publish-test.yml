@@ -1367,9 +1367,9 @@ jobs:
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v154'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v155'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v154'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v155'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Baixo no bumbo, chimbal do Afoxé e bateria separada no mixer
@@ -1506,16 +1506,21 @@ jobs:
           sub("  let intervals=[0,q.third,q.fifth,q.seventh,...(q.add||[])];", "  let intervals=[0,q.third,q.fifth,q.seventh,...(q.add||[])];\n  if(st.id==='midi_repo_extra_17'&&q.third===4)intervals=intervals.filter(x=>x==null||![1,3,6].includes(mod12(x))||x===q.fifth);\n  if(st.id==='midi_repo_extra_17'&&q.third===4&&(q.add||[]).includes(3)&&q.seventh!=null)intervals=[0,4,mod12(q.seventh),3];", 'nona alterada')
           p.write_text(s,encoding='utf-8')
           PY
-      - name: Forró Brasa com caixa no lugar do bumbo agudo
+      - name: Forró Brasa com caixa só no tempo 4 e medidor da bateria separado
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
           p=Path('source/index.html');s=p.read_text(encoding='utf-8')
-          old="drum(ev.inst,t+(ev.beat*ratio+barOffset-k)*spb,"
-          if s.count(old)!=1: raise SystemExit('Caixa do Forró Brasa: trecho não encontrado')
-          # a segunda trilha de bumbo do MIDI (canal 8) soava como um bumbo agudo fora do tempo: vira caixa
-          s=s.replace(old,"drum(st.id==='midi_repo_extra_17'&&ev.inst==='kick'&&ev.channel===8?'snare':ev.inst,t+(ev.beat*ratio+barOffset-k)*spb,",1)
+          def sub(old,new,label):
+              global s
+              if s.count(old)!=1: raise SystemExit('Caixa do Forró Brasa: trecho não encontrado: '+label)
+              s=s.replace(old,new,1)
+          # a segunda trilha de bumbo do MIDI (canal 8) dobrava o bumbo fora do tempo: só o golpe do tempo 4 vira caixa
+          sub("drum(ev.inst,t+(ev.beat*ratio+barOffset-k)*spb,","lmDrumEv(ev,ratio,barOffset,st,ev.inst,t+(ev.beat*ratio+barOffset-k)*spb,",'chamada da bateria')
+          sub("function lmG(){","function lmDrumEv(ev,ratio,off,st,inst,t,v,kit){\n  if(st.id==='midi_repo_extra_17'&&inst==='kick'&&ev.channel===8){const b=ev.beat*ratio+off;if(b<3||b>=4.05)return;inst='snare';}\n  drum(inst,t,v,kit);\n}\nfunction lmG(){",'função')
+          # o medidor BATERIA só mostra o que tem de fato no canal BATERIA (bumbo, chimbal, caixa e prato têm medidor próprio)
+          sub("g.connect(a);Au.an[k]=a;g.connect(Au.an.drums);","g.connect(a);Au.an[k]=a;",'medidor')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
