@@ -1548,6 +1548,30 @@ jobs:
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
           manifest.write_text(m.replace('lm-v157','lm-v158'),encoding='utf-8')
           PY
+      - name: 90s Alt Grunge Rock com bateria de verdade e guitarra
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('source')
+          p=root/'index.html';s=p.read_text(encoding='utf-8')
+          # O kit Yamaha deste estilo usa notas fora do padrão GM: 11 = bumbo (1, 1e, 3, 3e), 26 = caixa (tempos 2 e 4)
+          # e 14 a 21 = chimbais/pratos. O leitor trata toda nota abaixo de 35 como conga, por isso só se ouvia "bongô".
+          # As faixas de acorde trazem chaves de articulação de guitarra (notas 98 a 123) que viravam agudos de piano: saem.
+          # A função roda para o estilo novo e para o já salvo no aparelho; o marcador "grunge" impede aplicar duas vezes.
+          anchor="if(axeNames[s.id]){s.n=axeNames[s.id];s.full=s.g+'-'+s.n;}"
+          grunge="if(s.id==='midi_repo_extra_08'){s.piano='guitar';if(Array.isArray(s.midiBars)){const KIT={11:['kick',1],26:['snare',.95],14:['hh',.5],16:['hh',.5],17:['hh',.5],18:['ride',.55],19:['hh',.5],20:['hh',.5],21:['hh',.45],22:['hhp',.5],32:['rim',.6]};s.midiBars=s.midiBars.map(bar=>(bar||[]).filter(ev=>ev.role==='drums'||!(ev.note>=96)).map(ev=>{if(ev.role!=='drums'||ev.channel!==9||ev.grunge||!KIT[ev.note])return ev;const k=KIT[ev.note];return{...ev,inst:k[0],velocity:Math.min(1,(ev.velocity||.65)*k[1]),grunge:true};}));}}"
+          if s.count(anchor)!=1: raise SystemExit('Grunge: ponto de inserção não encontrado.')
+          s=s.replace(anchor,anchor+grunge,1)
+          if "s.id==='midi_repo_extra_08'" not in s: raise SystemExit('Grunge: ajuste não aplicado.')
+          p.write_text(s,encoding='utf-8')
+          # nova versão do cache para os aparelhos pegarem o ajuste
+          sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
+          if 'lm-v158' not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
+          sw.write_text(j.replace('lm-v158','lm-v159'),encoding='utf-8')
+          manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
+          manifest.write_text(m.replace('lm-v158','lm-v159'),encoding='utf-8')
+          PY
       - name: Validar JavaScript e arquivos PWA
         working-directory: source
         run: |
