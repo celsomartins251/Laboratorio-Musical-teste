@@ -1525,6 +1525,29 @@ jobs:
           sub("    const ownBass=!lmNoBumbo(st)&&st.id!=='midi_repo_mambo'", "    if(st.id==='midi_repo_extra_17'&&!st.guaraniaArrangement){const h=x=>x*(.92+Math.random()*.16);for(let j=0;j<4;j++){const x=t+j*.25*spb;if(j%2===0)drum('hh',x,h(j===0?.34:.26),tm.kit);drum('shaker',x,h([.3,.16,.24,.16][j]),tm.kit);}}\n    const ownBass=!lmNoBumbo(st)&&st.id!=='midi_repo_mambo'", 'chimbal e ovinho')
           p.write_text(s,encoding='utf-8')
           PY
+      - name: Nomear os quatro ritmos de axé
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('source')
+          p=root/'index.html';s=p.read_text(encoding='utf-8')
+          # nomes combinados com o Celso para 1.mid, 2.mid, 3.mid e 5.mid (Yamaha AXE 1, AXE 2, AXE 2 outra versão e AXE D)
+          # a função roda tanto para o estilo recém-criado quanto para o já salvo no aparelho; categoria e andamento ficam como estão
+          old="function configureRepositoryMidiStyle(s){if(!s)return s;"
+          new=old+"const axeNames={midi_repo_extra_01:'Axé 1 · Pop (rápido)',midi_repo_extra_03:'Samba-reggae',midi_repo_extra_05:'Axé 2 · Balada',midi_repo_extra_06:'Axé D · Percussão'};if(axeNames[s.id]){s.n=axeNames[s.id];s.full=s.g+'-'+s.n;}"
+          if s.count(old)!=1: raise SystemExit('Nomes do axé: configureRepositoryMidiStyle não encontrada.')
+          s=s.replace(old,new,1)
+          for nome in ['Axé 1 · Pop (rápido)','Samba-reggae','Axé 2 · Balada','Axé D · Percussão']:
+              if nome not in s: raise SystemExit('Nomes do axé: faltou '+nome)
+          p.write_text(s,encoding='utf-8')
+          # nova versão do cache para os aparelhos pegarem os nomes novos
+          sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
+          if 'lm-v157' not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
+          sw.write_text(j.replace('lm-v157','lm-v158'),encoding='utf-8')
+          manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
+          manifest.write_text(m.replace('lm-v157','lm-v158'),encoding='utf-8')
+          PY
       - name: Validar JavaScript e arquivos PWA
         working-directory: source
         run: |
