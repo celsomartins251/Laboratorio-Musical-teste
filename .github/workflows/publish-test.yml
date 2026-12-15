@@ -1367,9 +1367,9 @@ jobs:
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v155'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v156'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v155'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v156'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Baixo no bumbo, chimbal do Afoxé e bateria separada no mixer
@@ -1516,9 +1516,9 @@ jobs:
               global s
               if s.count(old)!=1: raise SystemExit('Caixa do Forró Brasa: trecho não encontrado: '+label)
               s=s.replace(old,new,1)
-          # a segunda trilha de bumbo do MIDI (canal 8) dobrava o bumbo fora do tempo: só o golpe do tempo 4 vira caixa
+          # a segunda trilha de bumbo do MIDI (canal 8) dobrava o bumbo e sai; a caixa toca no tempo 4 de todo compasso
           sub("drum(ev.inst,t+(ev.beat*ratio+barOffset-k)*spb,","lmDrumEv(ev,ratio,barOffset,st,ev.inst,t+(ev.beat*ratio+barOffset-k)*spb,",'chamada da bateria')
-          sub("function lmG(){","function lmDrumEv(ev,ratio,off,st,inst,t,v,kit){\n  if(st.id==='midi_repo_extra_17'&&inst==='kick'&&ev.channel===8){const b=ev.beat*ratio+off;if(b<3||b>=4.05)return;inst='snare';}\n  drum(inst,t,v,kit);\n}\nfunction lmG(){",'função')
+          sub("function lmG(){","function lmDrumEv(ev,ratio,off,st,inst,t,v,kit){\n  if(st.id==='midi_repo_extra_17'){\n    if(inst==='kick'&&ev.channel===8)return;\n    const b=ev.beat*ratio+off;if(inst==='aroCaixaBateria'&&b>=2.95&&b<3.05)drum('snare',t,.85,kit);\n  }\n  drum(inst,t,v,kit);\n}\nfunction lmG(){",'função')
           # o medidor BATERIA só mostra o que tem de fato no canal BATERIA (bumbo, chimbal, caixa e prato têm medidor próprio)
           sub("g.connect(a);Au.an[k]=a;g.connect(Au.an.drums);","g.connect(a);Au.an[k]=a;",'medidor')
           p.write_text(s,encoding='utf-8')
