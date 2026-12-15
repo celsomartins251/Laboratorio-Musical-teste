@@ -1367,9 +1367,9 @@ jobs:
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v148'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v149'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v148'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v149'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Baixo no bumbo, chimbal do Afoxé e bateria separada no mixer
@@ -1423,6 +1423,71 @@ jobs:
 
           # ---- Afoxé: sem o acorde longo de cordas do MIDI, que soava como um segundo piano ----
           sub("if(staticChordBar)continue;\n", "if(staticChordBar||(st.id==='midi_repo_extra_11'&&ev.program===49))continue;\n", 'cordas do Afoxé')
+          p.write_text(s,encoding='utf-8')
+          PY
+      - name: Levada nova de Samba Jazz
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('source/index.html');s=p.read_text(encoding='utf-8')
+          def sub(old,new,label):
+              global s
+              if s.count(old)!=1: raise SystemExit('Samba Jazz: trecho não encontrado: '+label)
+              s=s.replace(old,new,1)
+          sub("function lmG(){", r'''/* Samba Jazz: um ciclo = 4 tempos (dois compassos 2/4) = 16 semicolcheias. */
+          function lmSambaJazzBeat(o){
+            const{st,t,spb,k,nB,chs,fl,tm,cur,nxt,limit}=o,slot=(k%4)*4,ciclo=Pl.gbar,virada=ciclo%4===3;
+            const GINGA=[0,.245,.485,.735],at=x=>t+(Math.floor((x-slot)/4)+GINGA[(x-slot)%4])*spb;
+            const human=v=>Math.min(1,v*(.94+Pl.rnd()*.12));
+            for(let i=0;i<4;i++){const n=slot+i,x=at(n);
+              /* prato em semicolcheias, apoiado na 1ª e na 4ª de cada tempo */
+              drum('ride',x,human([1,.62,.72,.88][i]),tm.kit);
+              /* chimbal no pé, no contratempo */
+              if(i===2)drum('hhp',x,human(.34),tm.kit);
+              /* bumbo como surdo: o segundo tempo de cada compasso 2/4 é o forte */
+              if(i===0)drum('kick',x,human(k%2?.56:.24),tm.kit);
+              if(i===3)drum('kick',x,human(.13),tm.kit);
+              /* aro no desenho do tamborim (teleco-teco) */
+              if(virada&&n>=13)drum('snare',x,human([.3,.42,.58][n-13]),tm.kit);
+              else if([0,2,3,5,7,9,10,12,14].includes(n))drum('rim',x,human(n===3||n===10?.62:.48),tm.kit);
+            }
+            const sym=b=>shiftChord(chordAtBeat(chs,b),Pl.shift,fl);
+            /* baixo em dois: fundamental no tempo 1, quinta grave no tempo 2 (ou a fundamental do acorde novo) */
+            const c=cur&&cur!=='n'&&parseChord(cur);
+            if(c&&!c.nc){
+              const raiz=nearestPc(c.bass!=null?c.bass:c.root,36,31,43),novo=k===0||sym(k-.001)!==cur;
+              let m=raiz;
+              if(!novo&&k%2&&c.bass==null){m=nearestPc(mod12(c.root+(qInfo(c.q).fifth??7)),raiz-5,28,45);}
+              const nx=nxt&&nxt!=='n'&&parseChord(nxt),passo=k%4===3&&nx&&!nx.nc&&nxt!==cur;
+              bassNote(m,at(slot),spb*(k%2?.9:.66),human(k%2?.94:.8),tm.bass);
+              if(passo)bassNote(nearestPc(nx.bass!=null?nx.bass:nx.root,raiz,28,45)+1,at(slot+3),spb*.22,human(.62),tm.bass);
+              else if(k%2===0)bassNote(m,at(slot+3),spb*.2,human(.5),tm.bass);
+              Pl.prevBass=m;
+            }
+            /* piano: comping curto e sincopado, duas frases alternadas; a segunda antecipa o próximo acorde */
+            const frase=ciclo%2?[[2,1,.52],[5,1.4,.66],[8,1.6,.58],[11,1,.52],[14,3,.72]]
+                               :[[0,1.4,.68],[3,2.4,.6],[6,1,.52],[10,1.2,.66],[13,2,.56]];
+            const hits=frase.filter(h=>h[0]>=slot&&h[0]<slot+4&&!(h[0]===0&&Pl.sjAnt===cur));
+            for(const x of chs){ /* todo acorde da cifra ganha um ataque */
+              const n=Math.round(x.b*4);
+              if(n<slot||n>=slot+4||frase.some(h=>Math.abs(h[0]-n)<=1)||(n===0&&Pl.sjAnt===cur))continue;
+              hits.push([n,1.4,.64]);
+            }
+            if(k%4===0)Pl.sjAnt=null;
+            for(const h of hits){
+              const ant=h[0]===14,hc=ant?nxt:sym((h[0]-slot)/4+k);
+              if(!hc||hc==='n'||parseChord(hc).nc)continue;
+              if(ant)Pl.sjAnt=hc;
+              const b=k+(h[0]-slot)/4,dur=(ant?h[1]/4:Math.min(h[1]/4,limit(b)*.95))*spb*.92,v=human(h[2]);
+              getVoicing(hc,S.ext).forEach((m,i)=>pianoNote(m,at(h[0])+i*.004,dur,v,tm.piano));
+            }
+            if(typeof RL!=='undefined'&&RL.soloBeat)RL.soloBeat(o.bi,k,t,spb,st.sw,nB);
+          }
+          function lmG(){''', 'função')
+          # o prato conduz o Samba Jazz: ganho maior só nesse ritmo
+          sub("  /* piano */\n", "  if(Au.sfIn)Au.sfIn.ride.gain.value=st.id==='midi_repo_extra_28'?4.2:1.7;\n  if(st.id==='midi_repo_extra_28'){if(Pl.countBeat===0&&Pl.gbar===0&&k===0)Pl.sjAnt=null;lmSambaJazzBeat({st,t,spb,k,nB,chs,fl,tm,cur,nxt,bi,limit:chordLimitBeats});}else{\n  /* piano */\n", 'início')
+          sub("  if(S.metro&&Pl.count<=0)clickSound(t,k===0);\n", "  }\n  if(S.metro&&Pl.count<=0)clickSound(t,k===0);\n", 'fim')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
