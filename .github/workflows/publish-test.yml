@@ -1367,9 +1367,9 @@ jobs:
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v147'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v148'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v147'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v148'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Baixo no bumbo, chimbal do Afoxé e bateria separada no mixer
@@ -1420,6 +1420,9 @@ jobs:
             Au.click.gain.setTargetAtTime(''', 'volumes')
           sub("if(inst==='surdo2')return'surdo2';", "if(inst==='surdo2')return'surdo2';if(inst==='kick')return'kick';if(/^hh/.test(inst))return'hat';if(inst==='snare'||inst==='rim')return'snare';if(/^(ride|crash)/.test(inst))return'ride';", 'roteamento')
           sub("dest=slot==='drums'?(drumChannel&&Au[drumChannel]?Au[drumChannel]:Au.sfDr)", "dest=slot==='drums'?(drumChannel&&(Au.sfIn&&Au.sfIn[drumChannel]||Au[drumChannel])||Au.sfDr)", 'saída do SF2')
+
+          # ---- Afoxé: sem o acorde longo de cordas do MIDI, que soava como um segundo piano ----
+          sub("if(staticChordBar)continue;\n", "if(staticChordBar||(st.id==='midi_repo_extra_11'&&ev.program===49))continue;\n", 'cordas do Afoxé')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
