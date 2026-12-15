@@ -1367,9 +1367,9 @@ jobs:
           # Atualiza a versão publicada para invalidar a cópia anterior do service worker.
           sw=root/'sw.js';j=sw.read_text(encoding='utf-8')
           if "lm-v131" not in j: raise SystemExit('Versão esperada do service worker não encontrada.')
-          sw.write_text(j.replace('lm-v131','lm-v152'),encoding='utf-8')
+          sw.write_text(j.replace('lm-v131','lm-v153'),encoding='utf-8')
           manifest=root/'manifest.json';m=manifest.read_text(encoding='utf-8')
-          manifest.write_text(m.replace('lm-v131','lm-v152'),encoding='utf-8')
+          manifest.write_text(m.replace('lm-v131','lm-v153'),encoding='utf-8')
           p.write_text(s,encoding='utf-8')
           PY
       - name: Baixo no bumbo, chimbal do Afoxé e bateria separada no mixer
@@ -1500,30 +1500,10 @@ jobs:
               global s
               if s.count(old)!=1: raise SystemExit('Forró Brasa: trecho não encontrado: '+label)
               s=s.replace(old,new,1)
-          # o MIDI tem o mesmo bumbo gravado em duas trilhas: toca só um
-          sub("for(const ev of rawMb)if(ev.role==='drums'&&here(ev)&&", "for(const ev of rawMb)if(ev.role==='drums'&&here(ev)&&!(st.id==='midi_repo_extra_17'&&ev.inst==='kick'&&ev.beat*ratio+barOffset>=nB-.13)&&!(st.id==='midi_repo_extra_17'&&ev.inst==='kick'&&rawMb.some(o=>o!==ev&&o.role==='drums'&&o.inst==='kick'&&Math.abs(o.beat-ev.beat)<=.2&&(o.beat<ev.beat||(o.beat===ev.beat&&rawMb.indexOf(o)<rawMb.indexOf(ev)))))&&", 'bumbo duplicado')
           # sem a linha grave tocada pelo piano (trilha de baixo do MIDI e notas abaixo do Dó central menos um)
           sub("if(staticChordBar||(st.id==='midi_repo_extra_11'&&ev.program===49))continue;", "if(staticChordBar||(st.id==='midi_repo_extra_11'&&ev.program===49)||(st.id==='midi_repo_extra_17'&&(ev.program===33||ev.note<48)))continue;", 'linha grave')
           # acorde com #9/b9: a nota da terça maior não vira nona
           sub("  let intervals=[0,q.third,q.fifth,q.seventh,...(q.add||[])];", "  let intervals=[0,q.third,q.fifth,q.seventh,...(q.add||[])];\n  if(st.id==='midi_repo_extra_17'&&q.third===4)intervals=intervals.filter(x=>x==null||![1,3,6].includes(mod12(x))||x===q.fifth);\n  if(st.id==='midi_repo_extra_17'&&q.third===4&&(q.add||[]).includes(3)&&q.seventh!=null)intervals=[0,4,mod12(q.seventh),3];", 'nona alterada')
-          p.write_text(s,encoding='utf-8')
-          PY
-      - name: Forró Brasa com baixo em tríades
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('source/index.html');s=p.read_text(encoding='utf-8')
-          old="const m=nearestPc(c.bass!=null?c.bass:c.root,36,31,42),prox=i+1<bumbos.length?bumbos[i+1]:nB;"
-          if s.count(old)!=1: raise SystemExit('Tríades: trecho não encontrado')
-          new=r'''let m=nearestPc(c.bass!=null?c.bass:c.root,36,31,42);const prox=i+1<bumbos.length?bumbos[i+1]:nB;
-              if(st.id==='midi_repo_extra_17'){
-                /* tríade nos bumbos de cada acorde: 1 bumbo = fundamental; 2 = fundamental+terça ou fundamental+quinta (alterna por compasso); 3 ou mais = fundamental, terça, quinta, terça */
-                const symAt=x=>shiftChord(chordAtBeat(chs,x+.13),Pl.shift,fl),seg=bumbos.filter(x=>symAt(x)===symAt(b)),j=seg.indexOf(b),n=seg.length,o=qInfo(c.q);
-                const ordem=n>=3?['r','t','q','t'][j%4]:n===2?(j===0?'r':(Pl.gbar%2?'q':'t')):'r';
-                if(ordem!=='r'){const iv=ordem==='t'?o.third:(o.fifth??7);m+=mod12(c.root+iv-m);if(m>50)m-=12;}
-              }'''
-          s=s.replace(old,new,1)
           p.write_text(s,encoding='utf-8')
           PY
       - name: Validar JavaScript e arquivos PWA
